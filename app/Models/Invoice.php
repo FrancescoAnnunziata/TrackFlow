@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -105,6 +106,19 @@ class Invoice extends Model
     public function emittente(): BelongsTo
     {
         return $this->belongsTo(Emittente::class);
+    }
+
+    /**
+     * Invii allo SdI (oggi solo tramite A-Cube).
+     */
+    public function trasmissioni(): HasMany
+    {
+        return $this->hasMany(Trasmissione::class)->orderBy('id');
+    }
+
+    public function ultimaTrasmissione(): HasOne
+    {
+        return $this->hasOne(Trasmissione::class)->latestOfMany();
     }
 
     public function scopeDellEmittente(Builder $query, int $emittenteId): Builder

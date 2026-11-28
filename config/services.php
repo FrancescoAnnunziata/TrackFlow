@@ -62,6 +62,27 @@ return [
         'ei_payment_method' => env('FIC_EI_PAYMENT_METHOD', 'MP05'),
     ],
 
+    // A-Cube (API Italia): fatturazione elettronica della P.IVA personale. Le
+    // credenziali sono quelle dell'account A-Cube; il token dura 24 ore e si
+    // tiene in cache.
+    'acube' => [
+        'env' => env('ACUBE_ENV', 'sandbox'),
+        'email' => env('ACUBE_EMAIL'),
+        'password' => env('ACUBE_PASSWORD'),
+        'login_url' => [
+            'sandbox' => 'https://common-sandbox.api.acubeapi.com/login',
+            'production' => 'https://common.api.acubeapi.com/login',
+        ],
+        'base_url' => [
+            'sandbox' => 'https://api-sandbox.acubeapi.com',
+            'production' => 'https://api.acubeapi.com',
+        ],
+        // Sopra questa soglia di importi esenti o fuori campo IVA si applica
+        // il bollo virtuale da 2 € (art. 6 DM 17/06/2014).
+        'soglia_bollo' => 77.47,
+        'importo_bollo' => '2.00',
+    ],
+
     // Anthropic (Claude): estrazione dati dalle fatture estere e assistente AI.
     'anthropic' => [
         'api_key' => env('ANTHROPIC_API_KEY'),

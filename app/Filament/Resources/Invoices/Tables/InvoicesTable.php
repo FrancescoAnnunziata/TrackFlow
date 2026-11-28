@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Invoices\Tables;
 use App\Filament\Resources\Hours\HourResource;
 use App\Models\BankTransaction;
 use App\Models\Invoice;
+use App\Models\Trasmissione;
 use App\Services\Reconciliation\ReconciliationService;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -99,6 +100,13 @@ class InvoicesTable
                     ->label('Incassata')
                     ->state(fn (Invoice $record): bool => $record->reconciliations()->exists())
                     ->boolean()
+                    ->toggleable(),
+                TextColumn::make('sdi')
+                    ->label('SdI')
+                    ->state(fn (Invoice $record): ?string => $record->ultimaTrasmissione ? Trasmissione::statoLabel($record->ultimaTrasmissione->stato) : null)
+                    ->badge()
+                    ->color(fn (Invoice $record): string => Trasmissione::statoColore($record->ultimaTrasmissione?->stato))
+                    ->placeholder('—')
                     ->toggleable(),
                 IconColumn::make('fic_sent_at')
                     ->label('FIC')

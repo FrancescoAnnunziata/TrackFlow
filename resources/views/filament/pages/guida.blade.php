@@ -84,10 +84,12 @@
         .g-badge.green  { background:#dcfce7; color:#15803d; }
         .g-badge.purple { background:#f3e8ff; color:#7e22ce; }
         .g-badge.amber  { background:#fef3c7; color:#b45309; }
+        .g-badge.red    { background:#fee2e2; color:#b91c1c; }
         .g-badge.gray   { background:#f1f5f9; color:#475569; }
         .dark .g-badge.green  { background:rgba(34,197,94,.14); color:#86efac; }
         .dark .g-badge.purple { background:rgba(168,85,247,.14); color:#d8b4fe; }
         .dark .g-badge.amber  { background:rgba(245,158,11,.14); color:#fcd34d; }
+        .dark .g-badge.red    { background:rgba(239,68,68,.14); color:#fca5a5; }
         .dark .g-badge.gray   { background:rgba(148,163,184,.16); color:#cbd5e1; }
 
         .g-kbd { display:inline-block; border-radius:6px; background:var(--g-soft); border:1px solid var(--g-border); padding:.05rem .35rem; font-size:.8em; font-weight:600; color:var(--g-heading); white-space:nowrap; }

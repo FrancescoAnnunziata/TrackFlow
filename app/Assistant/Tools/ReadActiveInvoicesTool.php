@@ -6,6 +6,7 @@ use App\Assistant\AssistantTool;
 use App\Assistant\AssistantToolResult;
 use App\Assistant\LinkDocumento;
 use App\Models\Invoice;
+use App\Models\Trasmissione;
 use Illuminate\Database\Eloquent\Builder;
 
 class ReadActiveInvoicesTool implements AssistantTool
@@ -43,7 +44,7 @@ class ReadActiveInvoicesTool implements AssistantTool
         $limit = max(1, min(100, (int) ($input['limit'] ?? 25)));
 
         $rows = Invoice::query()
-            ->with(['client', 'emittente'])
+            ->with(['client', 'emittente', 'ultimaTrasmissione'])
             ->where('type', '!=', Invoice::TYPE_CREDIT_NOTE)
             ->when(filled($input['emittente'] ?? null), fn (Builder $q) => $q->whereRelation('emittente', 'chiave', $input['emittente']))
             ->when(filled($input['client'] ?? null), fn (Builder $q) => $q->whereHas('client', fn (Builder $c) => $c->where('name', 'like', '%'.$input['client'].'%')))
@@ -66,7 +67,7 @@ class ReadActiveInvoicesTool implements AssistantTool
         }
 
         $lines = $rows->map(fn (Invoice $i): string => sprintf(
-            '- id=%d | %s | %s | %s | emittente %s | tot € %s | da incassare € %s | %s%s | %s',
+            '- id=%d | %s | %s | %s | emittente %s | tot € %s | da incassare € %s | %s%s%s | %s',
             $i->id,
             $i->number ?: '(s.n.)',
             optional($i->issue_date)->format('d/m/Y') ?? '',
@@ -77,6 +78,8 @@ class ReadActiveInvoicesTool implements AssistantTool
             $i->status,
             // Data di incasso scritta a mano (clienti della P.IVA personale).
             $i->paid_at ? ' il '.$i->paid_at->format('d/m/Y') : '',
+            // Esito dell'invio allo SdI tramite A-Cube, se la fattura è partita da qui.
+            $i->ultimaTrasmissione ? ' | SdI: '.Trasmissione::statoLabel($i->ultimaTrasmissione->stato) : '',
             LinkDocumento::fatturaAttiva($i->id),
         ))->implode("\n");
 
