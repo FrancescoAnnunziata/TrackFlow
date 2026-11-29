@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices\Schemas;
 
 use App\Models\Client;
+use App\Models\Emittente;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use Filament\Forms\Components\DatePicker;
@@ -29,12 +30,16 @@ class InvoiceForm
                         TextInput::make('number')
                             ->label('Numero')
                             ->maxLength(50)
-                            ->placeholder(fn (Get $get): string => self::billableHere($get)
-                                ? 'Assegnato da Fatture in Cloud'
-                                : 'Numero assegnato da '.self::providerLabel($get))
-                            ->helperText(fn (Get $get): string => self::billableHere($get)
-                                ? 'Lascialo vuoto: lo assegna Fatture in Cloud al momento dell\'invio.'
-                                : 'Lo assegna '.self::providerLabel($get).', dove emetti davvero la fattura: riportalo qui a mano, oppure caricane il PDF da "Fatture emesse da PDF".'),
+                            ->placeholder(fn (Get $get): string => match (true) {
+                                self::billableHere($get) => 'Assegnato da Fatture in Cloud',
+                                self::conAcube($get) => 'Assegnato da TrackFlow all\'invio allo SdI',
+                                default => 'Numero assegnato da '.self::providerLabel($get),
+                            })
+                            ->helperText(fn (Get $get): string => match (true) {
+                                self::billableHere($get) => 'Lascialo vuoto: lo assegna Fatture in Cloud al momento dell\'invio.',
+                                self::conAcube($get) => 'Lascialo vuoto: TrackFlow assegna il prossimo numero quando invii la fattura allo SdI.',
+                                default => 'Lo assegna '.self::providerLabel($get).', dove emetti davvero la fattura: riportalo qui a mano, oppure caricane il PDF da "Fatture emesse da PDF".',
+                            }),
                         DatePicker::make('issue_date')
                             ->label('Data emissione')
                             ->required()
@@ -164,6 +169,11 @@ class InvoiceForm
     private static function billableHere(Get $get): bool
     {
         return self::selectedClient($get)?->isBillableHere() ?? true;
+    }
+
+    private static function conAcube(Get $get): bool
+    {
+        return self::selectedClient($get)?->emittente?->canale_invio === Emittente::CANALE_ACUBE;
     }
 
     private static function providerLabel(Get $get): string

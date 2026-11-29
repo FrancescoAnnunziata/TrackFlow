@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Invoices\Schemas;
 
+use App\Models\Emittente;
+use App\Models\Trasmissione;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -72,8 +74,48 @@ class InvoiceInfolist
 
                 InvoiceExpensesDetail::section(),
 
+                // Invii allo SdI tramite A-Cube: stato dell'ultimo invio e motivo
+                // di un eventuale scarto, che va corretto entro 5 giorni.
+                Section::make('Fattura elettronica (SdI)')
+                    ->columns(2)
+                    ->visible(fn ($record): bool => $record->trasmissioni()->exists() || $record->emittente?->canale_invio === Emittente::CANALE_ACUBE)
+                    ->components([
+                        TextEntry::make('sdi_stato')
+                            ->label('Esito')
+                            ->state(fn ($record): string => $record->ultimaTrasmissione ? Trasmissione::statoLabel($record->ultimaTrasmissione->stato) : 'Non inviata')
+                            ->badge()
+                            ->color(fn ($record): string => $record->ultimaTrasmissione ? Trasmissione::statoColore($record->ultimaTrasmissione->stato) : 'gray'),
+                        TextEntry::make('sdi_inviata')
+                            ->label('Inviata il')
+                            ->state(fn ($record) => $record->ultimaTrasmissione?->inviata_il)
+                            ->dateTime('d/m/Y H:i')
+                            ->placeholder('—'),
+                        TextEntry::make('sdi_file')
+                            ->label('File SdI')
+                            ->state(fn ($record) => $record->ultimaTrasmissione?->nome_file_sdi)
+                            ->placeholder('—'),
+                        TextEntry::make('sdi_controllo')
+                            ->label('Ultimo controllo')
+                            ->state(fn ($record) => $record->ultimaTrasmissione?->ultimo_controllo)
+                            ->dateTime('d/m/Y H:i')
+                            ->placeholder('—'),
+                        TextEntry::make('sdi_errore')
+                            ->label('Motivo')
+                            ->state(fn ($record) => $record->ultimaTrasmissione?->errore)
+                            ->columnSpanFull()
+                            ->visible(fn ($record): bool => filled($record->ultimaTrasmissione?->errore)),
+                        TextEntry::make('sdi_storico')
+                            ->label('Invii precedenti')
+                            ->state(fn ($record): ?string => $record->trasmissioni->count() > 1
+                                ? $record->trasmissioni->slice(0, -1)->map(fn (Trasmissione $t): string => ($t->inviata_il?->format('d/m/Y H:i') ?? '').' · '.Trasmissione::statoLabel($t->stato))->implode("\n")
+                                : null)
+                            ->columnSpanFull()
+                            ->visible(fn ($record): bool => $record->trasmissioni->count() > 1),
+                    ]),
+
                 Section::make('Fatture in Cloud')
                     ->columns(2)
+                    ->visible(fn ($record): bool => $record->isSentToFic() || ($record->client?->isBillableHere() ?? false))
                     ->components([
                         TextEntry::make('fic_sent_at')
                             ->label('Stato')

@@ -95,11 +95,14 @@
             <div class="g-head"><span class="g-num">1</span><p class="g-h">Prima di iniziare: il cliente</p></div>
             <p>Una fattura nasce dai dati del cliente. Menu <strong>Clienti</strong> → apri il cliente → sezione <strong>Fatturazione</strong>. Verifica:</p>
             <ul class="g-list">
-                <li><strong>Provider fatturazione</strong> = <em>Fatture in Cloud</em> (solo questi sono fatturabili da TrackFlow; Fiscozen/Altro no).</li>
+                <li><strong>Emittente</strong>: chi fattura il cliente. <em>G8 Labs · Fatture in Cloud</em> per i clienti della società, che si fatturano da TrackFlow; <em>Giorgio Giotto · Fiscozen</em> per quelli della P.IVA personale, che si fatturano fuori.</li>
                 <li><strong>Modello</strong> (A ore / A giornata / Forfait), <strong>Periodicità</strong> e <strong>Timing</strong>: decidono come vengono calcolate le righe.</li>
                 <li>Le <strong>tariffe</strong> (oraria, giornaliera o forfait) e l'<strong>IVA (%)</strong>.</li>
                 <li>Nei <strong>Dati fiscali</strong>: almeno <strong>P.IVA</strong> <em>oppure</em> <strong>Codice Fiscale</strong>. Senza, l'invio a Fatture in Cloud si blocca.</li>
             </ul>
+            <div class="g-callout g-note" style="margin-top:.6rem">
+                Ragione sociale, P.IVA, indirizzo e IBAN di <strong>G8 Labs</strong> e della <strong>P.IVA di Giorgio</strong> stanno nella pagina <strong>Emittenti</strong> (gruppo <em>Impostazioni</em>): sono le intestazioni dei preventivi e delle fatture. Lì si vedono anche il canale di invio e il regime fiscale di ogni anno. Si cambiano solo su indicazione di Giorgio.
+            </div>
             <div class="g-callout g-info">Se il cliente è già a posto (fattura ricorrente), salta al passo 2.</div>
         </div>
 
@@ -228,6 +231,26 @@
                     <strong>📍 Solo per Calzedonia:</strong> aggiungi <strong>a mano</strong> anche il <strong>rimborso forfait trasferta</strong> presso la loro sede: <strong>100 € a giornata</strong>. Il numero di giornate <strong>te lo dice Giorgio</strong> (es. 3 giornate → 300 €). Va sempre inserito.
                 </div>
             </div>
+            <div class="g-block purple">
+                <p class="g-bt">Clienti Giorgio Giotto con A-Cube — invio da TrackFlow</p>
+                <p>Vale quando nella pagina <strong>Emittenti</strong> il canale di invio di Giorgio Giotto è <strong>A-Cube</strong> (previsto dal 1° gennaio 2027). Da quel momento Fiscozen non si usa più: la fattura parte da TrackFlow.</p>
+                <ol class="g-ol">
+                    <li>Genera la fattura come sempre e controllala. Lascia vuoto il <strong>Numero</strong>.</li>
+                    <li>Apri la fattura (<em>Visualizza</em>) e premi <span class="g-kbd">Invia allo SdI</span>. TrackFlow assegna il numero successivo della serie dell'anno (per esempio <em>3/2027</em>, le note di credito <em>NC/1/2027</em>) e la invia.</li>
+                    <li>Se mancano dati (P.IVA o codice fiscale, indirizzo, CAP del cliente, oppure dati dell'emittente) l'invio si ferma prima di assegnare il numero e dice cosa completare.</li>
+                    <li>L'esito arriva in genere entro qualche minuto. TrackFlow lo controlla ogni ora; per vederlo subito c'è <span class="g-kbd">Aggiorna esito SdI</span>. Lo trovi nella sezione <strong>Fattura elettronica (SdI)</strong> della fattura e nella colonna <strong>SdI</strong> dell'elenco.</li>
+                    <li>Quando arriva l'esito, il PDF della fattura viene allegato da solo.</li>
+                </ol>
+                <div class="g-status"><span class="g-badge green">Consegnata</span><span>il cliente l'ha ricevuta. Fatto.</span></div>
+                <div class="g-status"><span class="g-badge amber">Non consegnata</span><span>la fattura è <strong>valida ed emessa</strong>, ma lo SdI non è riuscito a recapitarla. Il cliente la trova nel suo cassetto fiscale: avvisalo e mandagli il PDF.</span></div>
+                <div class="g-status"><span class="g-badge red">Scartata</span><span>per il fisco la fattura <strong>non esiste</strong>. Torna in bozza con lo stesso numero e gli admin ricevono una mail con il motivo. Correggi il dato indicato e premi <span class="g-kbd">Reinvia allo SdI</span>: va fatto <strong>entro 5 giorni</strong> dallo scarto, con lo stesso numero e la stessa data.</span></div>
+                <div class="g-callout g-warn" style="margin-top:.7rem">
+                    Una fattura consegnata <strong>non si modifica più</strong>. Per correggerla si emette una <strong>nota di credito</strong> collegata, che si invia allo stesso modo, e poi una fattura nuova.
+                </div>
+                <div class="g-callout g-note" style="margin-top:.6rem">
+                    Le fatture <strong>ricevute</strong> dalla P.IVA arrivano da A-Cube ogni ora e compaiono tra le fatture passive con emittente Giorgio Giotto, con il PDF allegato. Integrazioni e autofatture non si importano.
+                </div>
+            </div>
             <div class="g-callout g-warn">
                 Se su un cliente G8Labs il pulsante <strong>non compare</strong>: o Fatture in Cloud non è collegato
                 (pagina <strong>Fatture in Cloud</strong>, gruppo <em>Impostazioni</em>), o il cliente non è su FiC. Se dà
@@ -352,6 +375,7 @@
         <div class="g-card">
             <p class="g-h">🔗 La fase di riconciliazione</p>
             <p>Quando hai <strong>emesso tutte le attive</strong>, <strong>registrato le spese su Fatture in Cloud</strong> e <strong>importato le passive</strong> da lì, e <strong>caricato i movimenti bancari</strong>, si «chiude il cerchio»: riconciliare vuol dire <strong>collegare ogni movimento al documento che gli corrisponde</strong> (una fattura incassata, una fattura d'acquisto pagata).</p>
+            <div class="g-callout g-warn">Un movimento si collega solo a documenti dello <strong>stesso emittente</strong>: un bonifico arrivato su un conto di G8 Labs non può chiudere una fattura della P.IVA di Giorgio, e viceversa. Gli elenchi propongono solo i documenti compatibili e TrackFlow rifiuta gli abbinamenti sbagliati, anche quelli proposti dall'assistente.</div>
             <p class="g-sub">L'ordine giusto — prima i documenti, poi i movimenti sciolti:</p>
             <ol class="g-steps g-overview" style="margin-top:.3rem">
                 <li><span class="g-num">6</span> Fatture <strong>attive</strong> → incassi (movimenti in <strong>entrata</strong>)</li>
