@@ -133,6 +133,39 @@ it('skips InBank balance summary rows but keeps a "Saldo Fattura" transfer', fun
     expect($account->transactions()->where('description', 'like', 'Disponibilit%')->exists())->toBeFalse();
 });
 
+it('skips an InBank pre-debit row, so the later POS charge is not a duplicate', function () {
+    $account = BankAccount::create(['name' => 'InBank', 'bank_key' => 'inbank', 'opening_balance' => 0]);
+
+    $options = [
+        'decimal' => ',', 'thousands' => '.', 'date_format' => 'd/m/Y', 'amount_mode' => 'dare_avere',
+        'columns' => ['booked_at' => 'DATA', 'value_date' => 'VALUTA', 'dare' => 'DARE', 'avere' => 'AVERE', 'description' => 'DESCRIZIONE_OPERAZIONE'],
+    ];
+    $header = ['DATA', 'VALUTA', 'DARE', 'AVERE', 'DESCRIZIONE_OPERAZIONE'];
+
+    // Primo estratto, scaricato prima della contabilizzazione: la carta compare come pre-addebito.
+    $first = app(BankCsvImporter::class)->importRows([
+        $header,
+        ['30/11/2026', '30/11/2026', '2.600,00', '', 'DELEGA F24 INTERNET'],
+        ['01/12/2026', 'prenotata', '128,71', '', 'PRE-ADDEBITO E-COMMERCE ITA'],
+    ], $account->id, $options);
+
+    expect($first['imported'])->toBe(1);
+    expect($first['skipped'])->toBe(1);
+    expect($account->transactions()->where('description', 'like', 'PRE-ADDEBITO%')->exists())->toBeFalse();
+
+    // Estratto successivo: lo stesso pagamento è diventato un addebito POS.
+    $second = app(BankCsvImporter::class)->importRows([
+        $header,
+        ['30/11/2026', '30/11/2026', '2.600,00', '', 'DELEGA F24 INTERNET'],
+        ['02/12/2026', '01/12/2026', '128,71', '', 'PAGAMENTO TRAMITE POS Pagamento e-commerce Giorno 01/12/2026'],
+    ], $account->id, $options);
+
+    expect($second['imported'])->toBe(1);
+    expect($second['duplicates'])->toBe(1);
+    expect($account->transactions()->count())->toBe(2);
+    expect((float) $account->transactions()->sum('amount'))->toBe(-2728.71);
+});
+
 it('skips a Vivid authorization row (empty description) when a described charge twin exists', function () {
     $account = BankAccount::create(['name' => 'Vivid', 'bank_key' => 'vivid', 'opening_balance' => 0]);
 

@@ -369,6 +369,14 @@
             <div class="g-callout g-info">
                 <strong>Puoi ricaricare lo stesso file senza paura:</strong> i movimenti già presenti non vengono duplicati. La notifica finale dice <em>importati</em>, <em>duplicati saltati</em> e <em>scartati</em>. Se «importati» è 0 e ci sono molti «scartati», di solito hai scelto il conto sbagliato o il file non è quello giusto.
             </div>
+            <div class="g-callout g-info">
+                <strong>Righe che TrackFlow scarta da solo</strong> (finiscono fra gli <em>scartati</em>, è normale):
+                le righe di saldo in fondo all'estratto InBank (<em>Saldo contabile</em>, <em>Disponibilità al</em>…) e i
+                <strong>pre-addebiti</strong> InBank (<em>PRE-ADDEBITO E-COMMERCE…</em>, con data valuta «prenotata»). Un
+                pre-addebito è un pagamento con carta non ancora contabilizzato: il file successivo lo riporta come
+                <em>PAGAMENTO TRAMITE POS</em>, ed è quello che viene importato. Se lo importassimo subito, lo stesso
+                pagamento comparirebbe due volte.
+            </div>
         </div>
 
         {{-- Fase riconciliazione: intro --}}

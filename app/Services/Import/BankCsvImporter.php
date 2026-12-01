@@ -44,6 +44,18 @@ class BankCsvImporter
     ];
 
     /**
+     * Addebiti carta non ancora contabilizzati (InBank: «PRE-ADDEBITO …», data
+     * valuta «prenotata»). L'estratto successivo riporta lo stesso pagamento come
+     * «PAGAMENTO TRAMITE POS …», con descrizione e date diverse: il dedup non li
+     * unisce, quindi la riga provvisoria si scarta e si importa solo quella definitiva.
+     *
+     * @var array<int, string>
+     */
+    private const PENDING_DESCRIPTION_PREFIXES = [
+        'pre-addebito',
+    ];
+
+    /**
      * @param  array<string, mixed>  $options
      * @return array{imported: int, skipped: int, duplicates: int}
      */
@@ -137,6 +149,13 @@ class BankCsvImporter
                 continue;
             }
 
+            // Addebito provvisorio: arriverà come movimento definitivo nel prossimo estratto.
+            if ($this->isPendingRow($description)) {
+                $skipped++;
+
+                continue;
+            }
+
             // Riga di autorizzazione (descrizione vuota) con addebito gemello descritto.
             if ($description === '' && $this->hasDescribedTwin($describedDates, $amount, $bookedAt)) {
                 $skipped++;
@@ -197,7 +216,7 @@ class BankCsvImporter
         $map = [];
         foreach ($rows as $row) {
             $desc = trim((string) $this->cell($row, $idx['description'] ?? null));
-            if ($desc === '' || $this->isSummaryRow($desc)) {
+            if ($desc === '' || $this->isSummaryRow($desc) || $this->isPendingRow($desc)) {
                 continue;
             }
             $amount = $this->resolveAmount($row, $idx, $mode, $options);
@@ -240,6 +259,23 @@ class BankCsvImporter
         }
 
         foreach (self::SUMMARY_DESCRIPTION_PREFIXES as $prefix) {
+            if (str_starts_with($desc, $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * True se la descrizione è un addebito provvisorio (pre-addebito carta), da
+     * non importare: il movimento definitivo arriva con l'estratto successivo.
+     */
+    private function isPendingRow(string $description): bool
+    {
+        $desc = mb_strtolower(trim($description));
+
+        foreach (self::PENDING_DESCRIPTION_PREFIXES as $prefix) {
             if (str_starts_with($desc, $prefix)) {
                 return true;
             }
