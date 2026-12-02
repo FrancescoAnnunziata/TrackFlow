@@ -7,6 +7,22 @@ commit e nelle PR.
 
 ## 2026-12-02
 
+### Le condizioni di fatturazione passano dal cliente al contratto
+- Modello (a ore, a giornata, forfait), tariffe, minimo di ore, forfait e
+  righe di dettaglio, extra fisso, conguaglio ed etichetta delle righe si
+  impostano sul **contratto**, nella sezione «Calcolo della fattura». Sulla
+  scheda cliente restano emittente, IVA, modalità di pagamento e tariffe per
+  persona, più l'elenco dei suoi contratti.
+- **Genera fattura** (dall'elenco Fatture e dall'elenco Clienti) usa i
+  contratti del cliente che hanno un periodo che comincia nel mese scelto. Se
+  sono più d'uno, crea una sola fattura con le voci di ciascuno e la collega a
+  tutti.
+- Su un mese in cui non comincia il periodo di nessun contratto la fattura non
+  si genera, e il riepilogo lo dice prima. Evita di generare un trimestre
+  anticipato sul mese sbagliato.
+- Il riepilogo dentro «Genera fattura» compare anche nel pulsante dell'elenco
+  Clienti e mostra i contratti che entrano in fattura.
+
 ### Contratti e controllo delle fatture di fine mese
 - Nuova sezione **Controllo Finanziario → Contratti**. Ogni contratto con un
   cliente registra inizio e fine, rinnovo tacito, preavviso, cadenza di

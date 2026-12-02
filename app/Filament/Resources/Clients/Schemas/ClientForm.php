@@ -2,19 +2,21 @@
 
 namespace App\Filament\Resources\Clients\Schemas;
 
+use App\Filament\Resources\Contratti\ContrattoResource;
 use App\Models\Client;
+use App\Models\Contratto;
 use App\Models\Emittente;
 use App\Models\User;
 use App\Services\Fic\PaymentMethods;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
-use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 
 class ClientForm
 {
@@ -81,105 +83,10 @@ class ClientForm
                             ->required()
                             ->preload()
                             ->helperText('Chi fattura questo cliente. Lo strumento di invio è quello dell\'emittente: solo con Fatture in Cloud la fattura parte da TrackFlow.'),
-                        Select::make('billing_model')
-                            ->label('Modello')
-                            ->options([
-                                Client::MODEL_HOURLY => 'A ore',
-                                Client::MODEL_DAILY => 'A giornata',
-                                Client::MODEL_FORFAIT => 'Forfait (importo fisso)',
-                            ])
-                            ->default(Client::MODEL_HOURLY)
-                            ->required()
-                            ->live(),
-                        Select::make('billing_period_months')
-                            ->label('Periodicità')
-                            ->options([
-                                1 => 'Mensile',
-                                3 => 'Trimestrale',
-                                6 => 'Semestrale',
-                                12 => 'Annuale',
-                            ])
-                            ->default(1)
-                            ->required(),
-                        Select::make('billing_timing')
-                            ->label('Timing')
-                            ->options([
-                                Client::TIMING_ARREARS => 'Posticipato',
-                                Client::TIMING_ADVANCE => 'Anticipato',
-                            ])
-                            ->default(Client::TIMING_ARREARS)
-                            ->required()
-                            ->live(),
-                        Toggle::make('reconcile_previous_period')
-                            ->label('Conguaglia il periodo precedente')
-                            ->helperText('Anticipato + conguaglio ore extra e spese del periodo scorso (es. Alsea).')
-                            ->visible(fn (Get $get): bool => $get('billing_timing') === Client::TIMING_ADVANCE),
-
-                        TextInput::make('forfait_amount')
-                            ->label('Importo forfait (€/mese)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->step(0.01)
-                            ->visible(fn (Get $get): bool => $get('billing_model') === Client::MODEL_FORFAIT)
-                            ->helperText('Riga unica. Per splittarlo in più righe usa "Righe forfait" sotto.'),
-                        Repeater::make('forfait_lines')
-                            ->label('Righe forfait (dettaglio)')
-                            ->helperText('Se compili qui, il forfait viene diviso in queste righe (importi mensili) e l\'importo unico sopra viene ignorato.')
-                            ->visible(fn (Get $get): bool => $get('billing_model') === Client::MODEL_FORFAIT)
-                            ->columnSpanFull()
-                            ->columns(2)
-                            ->schema([
-                                TextInput::make('name')
-                                    ->label('Descrizione')
-                                    ->required(),
-                                TextInput::make('amount')
-                                    ->label('Importo mensile (€)')
-                                    ->numeric()
-                                    ->minValue(0)
-                                    ->step(0.01)
-                                    ->required(),
-                            ])
-                            ->addActionLabel('Aggiungi riga forfait'),
-                        TextInput::make('default_hourly_rate')
-                            ->label('Tariffa oraria di default (€/h)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->step(0.01)
-                            ->visible(fn (Get $get): bool => $get('billing_model') === Client::MODEL_HOURLY)
-                            ->helperText('Usata per gli utenti senza tariffa specifica sotto.'),
-                        TextInput::make('minimum_hours_per_month')
-                            ->label('Minimo ore garantite/mese')
-                            ->numeric()
-                            ->minValue(0)
-                            ->step(0.5)
-                            ->visible(fn (Get $get): bool => $get('billing_model') === Client::MODEL_HOURLY)
-                            ->helperText('Lascia vuoto se non c\'è minimo garantito.'),
-                        TextInput::make('daily_rate')
-                            ->label('Tariffa giornaliera (€/gg)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->step(0.01)
-                            ->visible(fn (Get $get): bool => $get('billing_model') === Client::MODEL_DAILY)
-                            ->requiredIf('billing_model', Client::MODEL_DAILY),
-                        TextInput::make('hours_per_day')
-                            ->label('Ore per giornata')
-                            ->numeric()
-                            ->minValue(1)
-                            ->step(0.5)
-                            ->default(8)
-                            ->visible(fn (Get $get): bool => $get('billing_model') === Client::MODEL_DAILY)
-                            ->helperText('Blocco orario di una giornata. Giornate fatturate = ore ÷ questo, arrotondate per eccesso.'),
-                        TextInput::make('monthly_extra_amount')
-                            ->label('Extra fisso (€/mese)')
-                            ->numeric()
-                            ->minValue(0)
-                            ->step(0.01)
-                            ->helperText('Voce ricorrente aggiuntiva, se prevista.'),
-                        TextInput::make('monthly_extra_label')
-                            ->label('Nome voce extra')
-                            ->maxLength(255)
-                            ->placeholder('Es. Canone gestione')
-                            ->helperText('Descrizione della riga extra in fattura. Vuoto = "Consulenza — extra".'),
+                        Placeholder::make('contratti')
+                            ->label('Condizioni di fatturazione')
+                            ->content(fn (?Client $record): HtmlString => self::contratti($record))
+                            ->columnSpanFull(),
 
                         TextInput::make('vat_rate')
                             ->label('IVA (%)')
@@ -193,7 +100,7 @@ class ClientForm
                             ->label('Etichetta riga consulenza')
                             ->maxLength(255)
                             ->placeholder('Es. Consulenza digitale')
-                            ->helperText('Titolo base delle righe consulenza in fattura.'),
+                            ->helperText('Titolo base delle righe consulenza in fattura e nei preventivi. Un contratto può averne una sua.'),
                         Select::make('ei_payment_method')
                             ->label('Modalità di pagamento (SDI)')
                             ->options(PaymentMethods::sdiOptions())
@@ -228,7 +135,7 @@ class ClientForm
                                     ->required(),
                             ])
                             ->addActionLabel('Aggiungi tariffa utente')
-                            ->visible(fn (Get $get): bool => $get('billing_model') === Client::MODEL_HOURLY),
+                            ->helperText('Solo se una persona ha una tariffa diversa da quella del contratto a ore.'),
                     ]),
 
                 Section::make('Indirizzo')
@@ -277,5 +184,27 @@ class ClientForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /**
+     * Le condizioni di fatturazione stanno nei contratti: qui solo l'elenco,
+     * con il link per aprirli.
+     */
+    public static function contratti(?Client $client): HtmlString
+    {
+        if ($client === null || ! $client->exists) {
+            return new HtmlString('Cadenza, tariffe e modello di fatturazione si impostano nei <strong>contratti</strong> del cliente (Controllo Finanziario → Contratti), dopo averlo salvato.');
+        }
+
+        $contratti = $client->contratti()->orderByDesc('starts_on')->get();
+
+        if ($contratti->isEmpty()) {
+            return new HtmlString('Nessun contratto: «Genera fattura» non può calcolare le righe. <a class="underline" href="'.e(ContrattoResource::getUrl('create')).'">Crea un contratto</a>, oppure fai la fattura a mano.');
+        }
+
+        $righe = $contratti->map(fn (Contratto $c): string => '<li><a class="underline" href="'.e(ContrattoResource::getUrl('edit', ['record' => $c])).'">'.e($c->title).'</a> · '
+            .e($c->cadenceLabel()).($c->isActiveOn() ? '' : ' · concluso').'</li>')->implode('');
+
+        return new HtmlString('<ul style="list-style:disc; padding-left:1.2rem">'.$righe.'</ul>');
     }
 }

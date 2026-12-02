@@ -37,18 +37,6 @@ class Client extends Model
         'certified_email',
         'ei_code',
         'emittente_id',
-        'billing_model',
-        'billing_period_months',
-        'billing_timing',
-        'reconcile_previous_period',
-        'forfait_amount',
-        'forfait_lines',
-        'default_hourly_rate',
-        'hours_per_day',
-        'daily_rate',
-        'minimum_hours_per_month',
-        'monthly_extra_amount',
-        'monthly_extra_label',
         'vat_rate',
         'consulting_label',
         'payment_method_id',
@@ -56,15 +44,6 @@ class Client extends Model
     ];
 
     protected $casts = [
-        'billing_period_months' => 'integer',
-        'reconcile_previous_period' => 'boolean',
-        'forfait_amount' => 'decimal:2',
-        'forfait_lines' => 'array',
-        'default_hourly_rate' => 'decimal:2',
-        'hours_per_day' => 'decimal:1',
-        'daily_rate' => 'decimal:2',
-        'minimum_hours_per_month' => 'decimal:2',
-        'monthly_extra_amount' => 'decimal:2',
         'vat_rate' => 'decimal:2',
     ];
 
@@ -122,16 +101,9 @@ class Client extends Model
     }
 
     /**
-     * Tariffa oraria applicabile a un utente su questo cliente: override
-     * specifico se presente, altrimenti la tariffa di default.
+     * Tariffe orarie specifiche per persona su questo cliente. Senza una
+     * tariffa specifica vale quella del contratto (Contratto::rateForUser).
      */
-    public function rateForUser(int $userId): ?float
-    {
-        $override = $this->userRates->firstWhere('user_id', $userId);
-
-        return (float) ($override->hourly_rate ?? $this->default_hourly_rate);
-    }
-
     public function userRates(): HasMany
     {
         return $this->hasMany(ClientUserRate::class);

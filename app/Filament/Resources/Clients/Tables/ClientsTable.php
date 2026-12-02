@@ -4,19 +4,24 @@ namespace App\Filament\Resources\Clients\Tables;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Models\Client;
+use App\Services\Billing\BillingException;
 use App\Services\Billing\InvoiceBuilder;
+use App\Services\Billing\RiepilogoGenerazione;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Placeholder;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\HtmlString;
 
 class ClientsTable
 {
@@ -60,10 +65,21 @@ class ClientsTable
                             ->displayFormat('m/Y')
                             ->default(now()->startOfMonth())
                             ->required()
-                            ->helperText('Primo mese del periodo da fatturare. La durata segue la periodicità configurata sul cliente.'),
+                            ->live(onBlur: true)
+                            ->helperText('Primo mese del periodo da fatturare. Righe e durata seguono i contratti del cliente.'),
+                        Placeholder::make('riepilogo')
+                            ->hiddenLabel()
+                            ->content(fn (Client $record, Get $get): HtmlString => app(RiepilogoGenerazione::class)
+                                ->html($record->id, $get('period_start'))),
                     ])
                     ->action(function (Client $record, array $data) {
-                        $invoice = app(InvoiceBuilder::class)->build($record, Carbon::parse($data['period_start']));
+                        try {
+                            $invoice = app(InvoiceBuilder::class)->build($record, Carbon::parse($data['period_start']));
+                        } catch (BillingException $e) {
+                            Notification::make()->danger()->title('Fattura non generata')->body($e->getMessage())->persistent()->send();
+
+                            return null;
+                        }
 
                         Notification::make()
                             ->success()

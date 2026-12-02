@@ -20,7 +20,7 @@ it('riduce il manuale a testo leggibile, senza HTML né CSS', function () {
         ->and($testo)->not->toContain('&egrave;')
         // Le procedure che l'assistente deve conoscere.
         ->and($testo)->toContain('Fatture estere')
-        ->and($testo)->toContain('Alsea')
+        ->and($testo)->toContain('Contratti anticipati')
         ->and($testo)->toContain('Fiscozen');
 });
 

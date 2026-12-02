@@ -41,7 +41,7 @@
         <div class="g-card">
             <p class="g-h">Il ciclo in 9 mosse</p>
             <ol class="g-steps g-overview">
-                <li><span class="g-num">1</span> Controlla che il cliente sia configurato (menu <strong>Clienti</strong>)</li>
+                <li><span class="g-num">1</span> Controlla i <strong>contratti</strong> del cliente (menu <strong>Contratti</strong>)</li>
                 <li><span class="g-num">2</span> Genera la bozza (<strong>Fatture</strong> → <em>Genera fattura</em>)</li>
                 <li><span class="g-num">3</span> Controlla righe, rimborsi e note</li>
                 <li><span class="g-num">4</span> Emetti: <em>Invia a Fatture in Cloud</em> (G8Labs) o a mano su <em>Fiscozen</em> (G. Giotto)</li>
@@ -68,26 +68,10 @@
                     <p>Le crei in TrackFlow ma <strong>NON</strong> escono da sole: vanno <strong>ricreate a mano su Fiscozen</strong>. <strong>IVA sempre 0%</strong> (forfettario).</p>
                 </div>
             </div>
-            <div class="g-callout g-warn">
-                <strong>⚠️ Passo obbligatorio prima di Fioravanti:</strong> importa le <strong>ore di Cattadori</strong>.
-                Lui non le registra da TrackFlow, ti passa un <strong>Excel</strong>. Menu <strong>Ore</strong> →
-                <span class="g-kbd">Importa Excel</span>, <em>prima</em> di generare la fattura Fioravanti.
-            </div>
-            <p class="g-sub">I clienti attivi da fatturare</p>
-            <div class="g-tablewrap">
-                <table class="g-table">
-                    <thead><tr><th>Cliente</th><th>Canale</th><th>IVA</th><th>Come paga</th></tr></thead>
-                    <tbody>
-                        <tr><td class="name">Fioravanti</td><td>Fatture in Cloud <span class="g-muted">(G8Labs)</span></td><td><span class="g-badge green">22%</span></td><td>A ore · 90 €/h · mensile</td></tr>
-                        <tr><td class="name">Fedespedi</td><td>Fatture in Cloud <span class="g-muted">(G8Labs)</span></td><td><span class="g-badge green">22%</span></td><td>Forfait · mensile</td></tr>
-                        <tr><td class="name">Alsea</td><td>Fatture in Cloud <span class="g-muted">(G8Labs)</span></td><td><span class="g-badge green">22%</span></td><td>A ore · 50 €/h · <strong>trimestrale anticipato</strong></td></tr>
-                        <tr><td class="name">Quisto</td><td>Fiscozen <span class="g-muted">(G. Giotto)</span></td><td><span class="g-badge purple">0%</span></td><td>Forfait · 4.000 €/mese · mensile</td></tr>
-                        <tr><td class="name">Dolcitalia</td><td>Fiscozen <span class="g-muted">(G. Giotto)</span></td><td><span class="g-badge purple">0%</span></td><td>A ore · 60 €/h · mensile</td></tr>
-                        <tr><td class="name">Qode SRL / Calzedonia</td><td>Fiscozen <span class="g-muted">(G. Giotto)</span></td><td><span class="g-badge purple">0%</span></td><td>A giornata · 290 €/gg · mensile</td></tr>
-                    </tbody>
-                </table>
-            </div>
-            <p class="g-muted">Modello di pagamento e IVA sono già impostati sul profilo di ogni cliente (menu <strong>Clienti</strong>): TrackFlow li applica da solo. Questa tabella è solo un promemoria.</p>
+            <p class="g-sub">Quali clienti fatturare</p>
+            <p>Lo dicono i <strong>contratti</strong>: menu <strong>Controllo Finanziario → Contratti</strong>, filtro
+                <em>Solo da fatturare</em>. Cadenza, tariffe e modello di ogni cliente sono scritti nel suo contratto e
+                TrackFlow li applica da solo quando generi la fattura. La mail di fine mese riporta lo stesso elenco.</p>
         </div>
 
         {{-- Contratti e controllo di fine mese --}}
@@ -131,18 +115,28 @@
 
         {{-- STEP 1 --}}
         <div class="g-card">
-            <div class="g-head"><span class="g-num">1</span><p class="g-h">Prima di iniziare: il cliente</p></div>
-            <p>Una fattura nasce dai dati del cliente. Menu <strong>Clienti</strong> → apri il cliente → sezione <strong>Fatturazione</strong>. Verifica:</p>
+            <div class="g-head"><span class="g-num">1</span><p class="g-h">Prima di iniziare: cliente e contratto</p></div>
+            <p>Una fattura nasce dal <strong>contratto</strong>. Menu <strong>Controllo Finanziario → Contratti</strong> →
+                apri il contratto del cliente. Nella sezione <strong>Calcolo della fattura</strong> verifica:</p>
+            <ul class="g-list">
+                <li><strong>Cadenza</strong> e <strong>Fatturazione</strong> (anticipata o posticipata): decidono quale
+                    periodo si fattura.</li>
+                <li><strong>Modello</strong> (A ore / A giornata / Forfait) e le <strong>tariffe</strong>: decidono come
+                    vengono calcolate le righe. L'<strong>Etichetta delle righe</strong> è il testo che compare in
+                    fattura.</li>
+            </ul>
+            <p>Sulla scheda del <strong>cliente</strong> (menu <strong>Clienti</strong>, sezione
+                <strong>Fatturazione</strong>) restano i dati che valgono per tutti i suoi contratti:</p>
             <ul class="g-list">
                 <li><strong>Emittente</strong>: chi fattura il cliente. <em>G8 Labs · Fatture in Cloud</em> per i clienti della società, che si fatturano da TrackFlow; <em>Giorgio Giotto · Fiscozen</em> per quelli della P.IVA personale, che si fatturano fuori.</li>
-                <li><strong>Modello</strong> (A ore / A giornata / Forfait), <strong>Periodicità</strong> e <strong>Timing</strong>: decidono come vengono calcolate le righe.</li>
-                <li>Le <strong>tariffe</strong> (oraria, giornaliera o forfait) e l'<strong>IVA (%)</strong>.</li>
+                <li><strong>IVA (%)</strong>, modalità di pagamento e, se serve, la tariffa oraria di una persona diversa
+                    da quella del contratto (<em>Tariffe per utente</em>).</li>
                 <li>Nei <strong>Dati fiscali</strong>: almeno <strong>P.IVA</strong> <em>oppure</em> <strong>Codice Fiscale</strong>. Senza, l'invio a Fatture in Cloud si blocca.</li>
             </ul>
             <div class="g-callout g-note" style="margin-top:.6rem">
                 Ragione sociale, P.IVA, indirizzo e IBAN di <strong>G8 Labs</strong> e della <strong>P.IVA di Giorgio</strong> stanno nella pagina <strong>Emittenti</strong> (gruppo <em>Impostazioni</em>): sono le intestazioni dei preventivi e delle fatture. Lì si vedono anche il canale di invio e il regime fiscale di ogni anno. Si cambiano solo su indicazione di Giorgio.
             </div>
-            <div class="g-callout g-info">Se il cliente è già a posto (fattura ricorrente), salta al passo 2.</div>
+            <div class="g-callout g-info">Se il contratto è già a posto (fattura ricorrente), salta al passo 2.</div>
         </div>
 
         {{-- STEP 2 --}}
@@ -150,29 +144,29 @@
             <div class="g-head"><span class="g-num">2</span><p class="g-h">Genera la fattura</p></div>
             <ol class="g-ol">
                 <li>Menu <strong>Fatture</strong>.</li>
-                <li>In alto a destra <span class="g-kbd">Genera fattura</span> (pulsante blu). Si apre <em>«Genera fattura da cliente e periodo»</em>.</li>
-                <li>Scegli il <strong>Cliente</strong> e l'<strong>Inizio periodo</strong> (il mese; la durata la decide la periodicità del cliente).</li>
+                <li>In alto a destra <span class="g-kbd">Genera fattura</span> (pulsante blu). Si apre <em>«Genera fattura da cliente e periodo»</em>. Lo stesso pulsante c'è su ogni riga dell'elenco <strong>Clienti</strong>.</li>
+                <li>Scegli il <strong>Cliente</strong> e l'<strong>Inizio periodo</strong> (il mese; la durata la decide la cadenza del contratto).</li>
                 <li><span class="g-kbd">Genera</span>. Compare <em>«Bozza fattura generata»</em> e ti ritrovi nella fattura, con le righe già calcolate.</li>
             </ol>
-            <p class="g-muted">La fattura generata è già collegata ai contratti in corso del cliente (campo <strong>Contratti</strong>): è così che la mail di fine mese sa che quel periodo è fatturato.</p>
+            <p class="g-muted">Entrano in fattura i contratti del cliente che hanno un periodo che comincia nel mese scelto: se sono più d'uno, una sola fattura con le voci di ciascuno. La fattura resta collegata a quei contratti (campo <strong>Contratti</strong>): è così che la mail di fine mese sa che il periodo è fatturato. Se nel mese non comincia il periodo di nessun contratto, TrackFlow non genera niente e lo dice nel riepilogo.</p>
             <div class="g-callout g-info">C'è anche <span class="g-kbd">Crea vuota</span> per partire da zero, ma nel 99% dei casi si usa <strong>Genera fattura</strong>: fa il lavoro partendo da ore e spese del periodo.</div>
         </div>
 
         {{-- STEP 2b: il caso del trimestre anticipato --}}
         <div class="g-card">
-            <div class="g-head"><span class="g-num alt">2b</span><p class="g-h">⚠️ Alsea: attenzione a quale trimestre generi</p></div>
-            <p>Alsea è l'unico cliente <strong>trimestrale anticipato</strong>: si fattura in anticipo il trimestre che
-                <em>deve ancora iniziare</em>, e sulla stessa fattura si fa il <strong>conguaglio</strong> del trimestre
-                appena chiuso.</p>
+            <div class="g-head"><span class="g-num alt">2b</span><p class="g-h">⚠️ Contratti anticipati: attenzione a quale periodo generi</p></div>
+            <p>Su un contratto <strong>anticipato con conguaglio</strong> (per esempio trimestrale) si fattura in anticipo
+                il periodo che <em>deve ancora iniziare</em>, e sulla stessa fattura si fa il <strong>conguaglio</strong>
+                del periodo appena chiuso.</p>
             <div class="g-callout g-warn">
-                <strong>La conseguenza da ricordare:</strong> <strong>ore e rimborsi spese arrivano dal trimestre
+                <strong>La conseguenza da ricordare:</strong> <strong>ore e rimborsi spese arrivano dal periodo
                 <u>precedente</u></strong>, non da quello che stai fatturando. Sono costi già sostenuti, quindi
                 appartengono al periodo chiuso.
             </div>
             <p class="g-sub">Che vuol dire in pratica</p>
-            <p>Per riaddebitare le spese di <strong>giugno–agosto</strong>, devi generare il trimestre che parte a
-                <strong>settembre</strong>. Se metti «Inizio periodo» ad agosto, TrackFlow cerca le spese di
-                <strong>maggio–luglio</strong> e la riga «Rimborsi spese» non compare.</p>
+            <p>Con un trimestrale che parte a settembre, per riaddebitare le spese di <strong>giugno–agosto</strong>
+                generi il trimestre che parte a <strong>settembre</strong>. I mesi in cui non comincia un trimestre del
+                contratto (per esempio agosto) non si possono scegliere: il riepilogo lo dice prima di generare.</p>
             <div class="g-tablewrap">
                 <table class="g-table">
                     <thead><tr><th>Inizio periodo</th><th>Trimestre fatturato</th><th>Spese e ore prese da</th></tr></thead>
@@ -185,7 +179,7 @@
             </div>
             <div class="g-callout g-info">
                 <strong>Non devi ricordartelo a memoria:</strong> nel popup <em>«Genera fattura»</em>, appena scegli il
-                cliente compare un <strong>riepilogo</strong> che dice canale, IVA, come è configurato e — soprattutto —
+                cliente compare un <strong>riepilogo</strong> che dice canale, IVA, quali contratti entrano in fattura e — soprattutto —
                 <strong>da quale periodo arrivano le spese e quante ne ha trovate</strong>. Se dice «nessuna spesa da
                 riaddebitare» ma tu sai che ce ne sono, hai sbagliato trimestre: cambia «Inizio periodo» e ricontrolla
                 <u>prima</u> di generare.

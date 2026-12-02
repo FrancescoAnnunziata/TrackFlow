@@ -9,6 +9,7 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
 
 class ClientInfolist
 {
@@ -50,49 +51,11 @@ class ClientInfolist
                         TextEntry::make('emittente.canale_invio')
                             ->label('Canale di invio')
                             ->formatStateUsing(fn (?string $state): string => Emittente::canaleLabel($state)),
-                        TextEntry::make('billing_model')
-                            ->label('Modello')
-                            ->formatStateUsing(fn (?string $state): string => match ($state) {
-                                Client::MODEL_FORFAIT => 'Forfait',
-                                Client::MODEL_DAILY => 'A giornata',
-                                default => 'A ore',
-                            }),
-                        TextEntry::make('billing_period_months')
-                            ->label('Periodicità')
-                            ->formatStateUsing(fn ($state): string => match ((int) $state) {
-                                1 => 'Mensile',
-                                3 => 'Trimestrale',
-                                6 => 'Semestrale',
-                                12 => 'Annuale',
-                                default => $state.' mesi',
-                            }),
-                        TextEntry::make('billing_timing')
-                            ->label('Timing')
-                            ->formatStateUsing(fn (?string $state): string => $state === Client::TIMING_ADVANCE ? 'Anticipato' : 'Posticipato'),
-                        TextEntry::make('forfait_amount')
-                            ->label('Forfait mensile')
-                            ->money('EUR')
-                            ->placeholder('—')
-                            ->visible(fn (Client $record): bool => $record->billing_model === Client::MODEL_FORFAIT),
-                        TextEntry::make('default_hourly_rate')
-                            ->label('Tariffa oraria default')
-                            ->money('EUR')
-                            ->placeholder('—')
-                            ->visible(fn (Client $record): bool => $record->billing_model === Client::MODEL_HOURLY),
-                        TextEntry::make('daily_rate')
-                            ->label('Tariffa giornaliera')
-                            ->money('EUR')
-                            ->placeholder('—')
-                            ->visible(fn (Client $record): bool => $record->billing_model === Client::MODEL_DAILY),
-                        TextEntry::make('hours_per_day')
-                            ->label('Ore per giornata')
-                            ->suffix(' h')
-                            ->visible(fn (Client $record): bool => $record->billing_model === Client::MODEL_DAILY),
-                        TextEntry::make('minimum_hours_per_month')
-                            ->label('Minimo ore/mese')
-                            ->placeholder('—')
-                            ->visible(fn (Client $record): bool => $record->billing_model === Client::MODEL_HOURLY),
-                        TextEntry::make('monthly_extra_amount')->label('Extra fisso/mese')->money('EUR')->placeholder('—'),
+                        TextEntry::make('contratti')
+                            ->label('Condizioni di fatturazione')
+                            ->state(fn (Client $record): HtmlString => ClientForm::contratti($record))
+                            ->html()
+                            ->columnSpanFull(),
                         TextEntry::make('vat_rate')->label('IVA')->suffix('%'),
                     ]),
 
