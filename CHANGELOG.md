@@ -20,6 +20,10 @@ commit e nelle PR.
 - Su un mese in cui non comincia il periodo di nessun contratto la fattura non
   si genera, e il riepilogo lo dice prima. Evita di generare un trimestre
   anticipato sul mese sbagliato.
+- Quando la fattura non si genera perché nel mese scelto non comincia un
+  periodo, il messaggio dice per ogni contratto quali sono i mesi di inizio,
+  quale mese scegliere per il periodo in corso e quando comincia il prossimo.
+  Se il cliente non ha contratti periodici, lo dice.
 - Il riepilogo dentro «Genera fattura» compare anche nel pulsante dell'elenco
   Clienti e mostra i contratti che entrano in fattura.
 

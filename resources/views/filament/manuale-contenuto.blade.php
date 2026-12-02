@@ -166,7 +166,8 @@
             <p class="g-sub">Che vuol dire in pratica</p>
             <p>Con un trimestrale che parte a settembre, per riaddebitare le spese di <strong>giugno–agosto</strong>
                 generi il trimestre che parte a <strong>settembre</strong>. I mesi in cui non comincia un trimestre del
-                contratto (per esempio agosto) non si possono scegliere: il riepilogo lo dice prima di generare.</p>
+                contratto (per esempio agosto) non si possono scegliere: il riepilogo lo dice prima di generare, indica
+                quale periodo comprende il mese scelto e in quale mese comincia il prossimo.</p>
             <div class="g-tablewrap">
                 <table class="g-table">
                     <thead><tr><th>Inizio periodo</th><th>Trimestre fatturato</th><th>Spese e ore prese da</th></tr></thead>

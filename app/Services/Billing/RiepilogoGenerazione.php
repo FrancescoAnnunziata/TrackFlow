@@ -53,7 +53,8 @@ class RiepilogoGenerazione
         $contratti = $this->builder->contrattiPer($client, $mese);
 
         if ($contratti->isEmpty()) {
-            $righe['Contratti'] = '<strong>Nessun contratto</strong> ha un periodo che comincia in questo mese: la fattura non si può generare. Controlla i contratti del cliente o crea la fattura a mano.';
+            $righe['Contratti'] = '<strong>Nessun contratto</strong> ha un periodo che comincia in questo mese: la fattura non si può generare.<br>'
+                .collect($this->builder->motiviNessunContratto($client, $mese))->map(fn (string $r): string => e($r))->join('<br>');
 
             return $this->render($righe);
         }
