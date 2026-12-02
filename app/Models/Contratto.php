@@ -43,6 +43,17 @@ class Contratto extends Model
         'notice_days',
         'period_months',
         'billing_timing',
+        'billing_model',
+        'reconcile_previous_period',
+        'forfait_amount',
+        'forfait_lines',
+        'default_hourly_rate',
+        'hours_per_day',
+        'daily_rate',
+        'minimum_hours_per_month',
+        'monthly_extra_amount',
+        'monthly_extra_label',
+        'consulting_label',
         'payment_days',
         'services',
         'notes',
@@ -58,6 +69,14 @@ class Contratto extends Model
         'period_months' => 'integer',
         'payment_days' => 'integer',
         'services' => 'array',
+        'reconcile_previous_period' => 'boolean',
+        'forfait_amount' => 'decimal:2',
+        'forfait_lines' => 'array',
+        'default_hourly_rate' => 'decimal:2',
+        'hours_per_day' => 'decimal:1',
+        'daily_rate' => 'decimal:2',
+        'minimum_hours_per_month' => 'decimal:2',
+        'monthly_extra_amount' => 'decimal:2',
     ];
 
     /** @return array<int, string> */
@@ -72,6 +91,16 @@ class Contratto extends Model
         return [
             Client::TIMING_ARREARS => 'Posticipata (a periodo finito)',
             Client::TIMING_ADVANCE => 'Anticipata (a inizio periodo)',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public static function modelOptions(): array
+    {
+        return [
+            Client::MODEL_HOURLY => 'A ore',
+            Client::MODEL_DAILY => 'A giornata',
+            Client::MODEL_FORFAIT => 'Forfait (importo fisso)',
         ];
     }
 
@@ -99,6 +128,54 @@ class Contratto extends Model
     public function invoices(): BelongsToMany
     {
         return $this->belongsToMany(Invoice::class)->withTimestamps();
+    }
+
+    /**
+     * Tariffa oraria di una persona: quella specifica concordata col cliente
+     * (Tariffe per utente sulla scheda cliente), altrimenti quella del contratto.
+     */
+    public function rateForUser(int $userId): float
+    {
+        $override = $this->client?->userRates->firstWhere('user_id', $userId);
+
+        return (float) ($override->hourly_rate ?? $this->default_hourly_rate);
+    }
+
+    /** Titolo base delle righe di consulenza in fattura. */
+    public function consultingLabel(): string
+    {
+        return trim((string) ($this->consulting_label ?: $this->client?->consulting_label)) ?: 'Consulenza';
+    }
+
+    /** True se le righe si calcolano dalle ore registrate (a ore o a giornata). */
+    public function isHoursBased(): bool
+    {
+        return in_array($this->billing_model, [Client::MODEL_HOURLY, Client::MODEL_DAILY], true);
+    }
+
+    /**
+     * True se nel mese indicato comincia un periodo di fatturazione di questo
+     * contratto: i periodi partono dal mese di inizio e avanzano di cadenza.
+     */
+    public function startsPeriodIn(CarbonInterface $month): bool
+    {
+        if (! $this->isRecurring()) {
+            return false;
+        }
+
+        $month = CarbonImmutable::parse($month)->startOfMonth();
+        $first = $this->starts_on->startOfMonth();
+
+        if ($month->lt($first)) {
+            return false;
+        }
+
+        $end = $this->effectiveEndsOn($month);
+        if ($end !== null && $month->gt($end)) {
+            return false;
+        }
+
+        return (int) $first->diffInMonths($month) % $this->period_months === 0;
     }
 
     public function isRecurring(): bool

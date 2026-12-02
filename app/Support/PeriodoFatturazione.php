@@ -3,12 +3,13 @@
 namespace App\Support;
 
 use App\Models\Client;
+use App\Models\Contratto;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /**
- * Le finestre temporali di una fattura, calcolate dalla configurazione del
- * cliente: quale periodo si fattura, quale si conguaglia, e — soprattutto — da
+ * Le finestre temporali di una fattura, calcolate dalle condizioni del
+ * contratto: quale periodo si fattura, quale si conguaglia, e — soprattutto — da
  * quale periodo si prendono le spese da riaddebitare.
  *
  * Esiste perché quelle tre finestre non coincidono sempre. Sui clienti
@@ -32,14 +33,14 @@ final class PeriodoFatturazione
         public readonly CarbonImmutable $speseA,
     ) {}
 
-    public static function per(Client $client, CarbonInterface $inizio): self
+    public static function per(Contratto $contratto, CarbonInterface $inizio): self
     {
-        $mesi = max(1, (int) $client->billing_period_months);
+        $mesi = max(1, (int) $contratto->period_months);
         $inizio = CarbonImmutable::instance($inizio)->startOfMonth();
 
         [$da, $a] = self::finestra($inizio, $mesi);
 
-        if (! self::conguaglia($client)) {
+        if (! self::conguaglia($contratto)) {
             return new self($da, $a, null, null, $da, $a);
         }
 
@@ -52,15 +53,15 @@ final class PeriodoFatturazione
 
     /**
      * True se al periodo fatturato si somma il conguaglio del precedente. Vale
-     * solo per i clienti a ore fatturati in anticipo che l'hanno configurato:
+     * solo per i contratti a ore fatturati in anticipo che lo prevedono:
      * forfait e a giornata non conguagliano.
      */
-    public static function conguaglia(Client $client): bool
+    public static function conguaglia(Contratto $contratto): bool
     {
-        return $client->billing_timing === Client::TIMING_ADVANCE
-            && $client->billing_model !== Client::MODEL_FORFAIT
-            && $client->billing_model !== Client::MODEL_DAILY
-            && (bool) $client->reconcile_previous_period;
+        return $contratto->billing_timing === Client::TIMING_ADVANCE
+            && $contratto->billing_model !== Client::MODEL_FORFAIT
+            && $contratto->billing_model !== Client::MODEL_DAILY
+            && (bool) $contratto->reconcile_previous_period;
     }
 
     /** True se le spese arrivano da un periodo diverso da quello fatturato. */

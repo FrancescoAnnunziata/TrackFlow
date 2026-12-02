@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Tariffa oraria di un utente su uno specifico cliente (override della
- * default_hourly_rate del cliente).
+ * tariffa oraria del contratto).
  */
 class ClientUserRate extends Model
 {

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Client;
+use App\Models\Contratto;
 use App\Models\Emittente;
 use Tests\TestCase;
 
@@ -54,4 +56,35 @@ function emittenteSocieta(): Emittente
 function emittentePiva(): Emittente
 {
     return Emittente::where('chiave', 'giorgio')->firstOrFail();
+}
+
+/**
+ * Cliente con un contratto periodico in corso. Accetta gli stessi campi che un
+ * tempo stavano sul cliente (billing_model, billing_period_months, …): quelli
+ * di fatturazione finiscono sul contratto, gli altri sul cliente.
+ */
+function clienteFatturabile(array $attrs, string $dal = '2020-01-01'): Client
+{
+    $campiContratto = [
+        'billing_model', 'billing_timing', 'reconcile_previous_period', 'forfait_amount', 'forfait_lines',
+        'default_hourly_rate', 'hours_per_day', 'daily_rate', 'minimum_hours_per_month',
+        'monthly_extra_amount', 'monthly_extra_label',
+    ];
+
+    $contratto = array_intersect_key($attrs, array_flip($campiContratto));
+    $mesi = (int) ($attrs['billing_period_months'] ?? 1);
+    unset($attrs['billing_period_months']);
+
+    $client = Client::create(array_diff_key($attrs, array_flip($campiContratto)));
+
+    Contratto::create($contratto + [
+        'client_id' => $client->id,
+        'title' => 'Contratto di prova',
+        'starts_on' => $dal,
+        'period_months' => $mesi,
+        'billing_model' => Client::MODEL_HOURLY,
+        'billing_timing' => Client::TIMING_ARREARS,
+    ]);
+
+    return $client->fresh();
 }

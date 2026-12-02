@@ -8,6 +8,7 @@ use App\Models\Expense;
 use App\Models\Hour;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Services\Billing\BillingException;
 use App\Services\Billing\InvoiceBuilder;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,7 +35,7 @@ it('renders the invoices list and create pages', function () {
 
 it('generates an invoice from the list "Genera fattura" action', function () {
     $user = User::factory()->create(['name' => 'Giorgio']);
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Acme',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -53,7 +54,7 @@ it('generates an invoice from the list "Genera fattura" action', function () {
 });
 
 it('builds a forfait invoice with a single consulting line', function () {
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Forfait SpA',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_FORFAIT,
@@ -70,7 +71,7 @@ it('builds a forfait invoice with a single consulting line', function () {
 });
 
 it('splits a forfait into configured detail lines', function () {
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Fedespedi',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_FORFAIT,
@@ -93,7 +94,7 @@ it('splits a forfait into configured detail lines', function () {
 });
 
 it('multiplies forfait detail lines by the number of months', function () {
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'ForfaitTrim',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_FORFAIT,
@@ -109,7 +110,7 @@ it('multiplies forfait detail lines by the number of months', function () {
 
 it('bills a daily-rate client in rounded-up days', function () {
     $user = User::factory()->create();
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Calzedonia',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_DAILY,
@@ -132,7 +133,7 @@ it('bills a daily-rate client in rounded-up days', function () {
 
 it('bills expenses for forfait clients too', function () {
     $user = User::factory()->create();
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'ForfaitConSpese',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_FORFAIT,
@@ -154,7 +155,7 @@ it('builds per-user hourly lines and ignores non-billable hours', function () {
     $giorgio = User::factory()->create(['name' => 'Giorgio']);
     $annunziata = User::factory()->create(['name' => 'Annunziata']);
 
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Acme',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -186,7 +187,7 @@ it('builds per-user hourly lines and ignores non-billable hours', function () {
 
 it('tops up to the guaranteed minimum when hours worked are below it', function () {
     $user = User::factory()->create(['name' => 'Giorgio']);
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'MinCliente',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -209,7 +210,7 @@ it('tops up to the guaranteed minimum when hours worked are below it', function 
 
 it('builds an Alsea-style advance + reconciliation invoice', function () {
     $user = User::factory()->create(['name' => 'Giorgio']);
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Alsea',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -245,7 +246,7 @@ it('builds an Alsea-style advance + reconciliation invoice', function () {
 
 it('uses the configured label for the extra recurring line', function () {
     $user = User::factory()->create();
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'ExtraCliente',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -267,7 +268,7 @@ it('uses the configured label for the extra recurring line', function () {
 
 it('always aggregates expenses into a single art.15 line', function () {
     $user = User::factory()->create();
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'SpeseCliente',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -288,23 +289,39 @@ it('always aggregates expenses into a single art.15 line', function () {
     expect($invoice->expenses)->toHaveCount(2);
 });
 
-it('links the generated invoice to the recurring contracts running in the period', function () {
-    $client = Client::create([
-        'name' => 'Contratti SpA',
-        'emittente_id' => emittenteSocieta()->id,
-        'billing_model' => Client::MODEL_FORFAIT,
-        'billing_period_months' => 1,
-        'forfait_amount' => 500,
-        'vat_rate' => 22,
-    ]);
-    $base = ['client_id' => $client->id, 'period_months' => 1, 'billing_timing' => Client::TIMING_ARREARS];
-    $canone = Contratto::create($base + ['title' => 'Canone', 'starts_on' => '2026-02-16']);
-    $concluso = Contratto::create($base + ['title' => 'Addendum', 'starts_on' => '2026-02-01', 'ends_on' => '2026-08-01']);
-    $unaTantum = Contratto::create(['client_id' => $client->id, 'title' => 'Setup', 'starts_on' => '2026-03-01']);
+it('puts every contract that starts a period in the month into one invoice', function () {
+    $client = Client::create(['name' => 'Contratti SpA', 'emittente_id' => emittenteSocieta()->id, 'vat_rate' => 22]);
+    $base = ['client_id' => $client->id, 'period_months' => 1, 'billing_timing' => Client::TIMING_ARREARS, 'billing_model' => Client::MODEL_FORFAIT];
+    $canone = Contratto::create($base + ['title' => 'Canone', 'starts_on' => '2026-02-16', 'forfait_amount' => 500, 'consulting_label' => 'Canone di manutenzione']);
+    $assistenza = Contratto::create($base + ['title' => 'Assistenza', 'starts_on' => '2026-01-01', 'forfait_amount' => 200, 'consulting_label' => 'Assistenza']);
+    $concluso = Contratto::create($base + ['title' => 'Addendum', 'starts_on' => '2026-02-01', 'ends_on' => '2026-08-01', 'forfait_amount' => 900]);
+    $trimestrale = Contratto::create(array_merge($base, ['title' => 'Trimestrale', 'starts_on' => '2026-09-01', 'period_months' => 3, 'forfait_amount' => 100]));
+    Contratto::create(['client_id' => $client->id, 'title' => 'Setup', 'starts_on' => '2026-03-01']);
 
     $invoice = app(InvoiceBuilder::class)->build($client, CarbonImmutable::parse('2026-11-01'));
 
-    expect($invoice->contratti()->pluck('contratti.id')->all())->toBe([$canone->id]);
+    expect($invoice->items->pluck('name')->all())->toBe(['Assistenza', 'Canone di manutenzione']);
+    expect($invoice->total())->toBe(854.0);
+    expect($invoice->contratti()->pluck('contratti.id')->sort()->values()->all())->toBe(collect([$canone->id, $assistenza->id])->sort()->values()->all());
     expect($concluso->invoices()->count())->toBe(0);
-    expect($unaTantum->invoices()->count())->toBe(0);
+    expect($trimestrale->invoices()->count())->toBe(0);
+
+    // A dicembre parte anche il trimestre: entra nella stessa fattura, che arriva a fine febbraio.
+    $dicembre = app(InvoiceBuilder::class)->build($client, CarbonImmutable::parse('2026-12-01'));
+    expect($dicembre->items)->toHaveCount(3);
+    expect($dicembre->period_to->format('Y-m-d'))->toBe('2027-02-28');
+});
+
+it('refuses to generate without a contract, or when two contracts bill the same hours', function () {
+    $client = Client::create(['name' => 'Senza contratto', 'emittente_id' => emittenteSocieta()->id, 'vat_rate' => 22]);
+
+    expect(fn () => app(InvoiceBuilder::class)->build($client, CarbonImmutable::parse('2026-11-01')))
+        ->toThrow(BillingException::class, 'non c\'è un contratto');
+
+    $base = ['client_id' => $client->id, 'period_months' => 1, 'starts_on' => '2026-01-01', 'billing_model' => Client::MODEL_HOURLY, 'default_hourly_rate' => 50];
+    Contratto::create($base + ['title' => 'Ore A']);
+    Contratto::create($base + ['title' => 'Ore B']);
+
+    expect(fn () => app(InvoiceBuilder::class)->build($client, CarbonImmutable::parse('2026-11-01')))
+        ->toThrow(BillingException::class, 'stesse ore');
 });

@@ -460,7 +460,8 @@ class Invoice extends Model
 
     /**
      * Titolo umano della fattura (visible_subject FIC): quello scritto sulla
-     * fattura se c'è, altrimenti etichetta consulenza del cliente + periodo.
+     * fattura se c'è, altrimenti etichetta del contratto (se la fattura ne copre
+     * uno solo) o del cliente, + periodo.
      *
      * L'override serve alle fatture da abbonamento: l'etichetta del cliente
      * dice "Consulenza", e sulla fattura del SaaS sarebbe sbagliata.
@@ -473,7 +474,10 @@ class Invoice extends Model
             return $own;
         }
 
-        $label = trim((string) ($this->client?->consulting_label ?? '')) ?: 'Consulenza';
+        $contratti = $this->contratti;
+        $label = $contratti->count() === 1
+            ? $contratti->first()->consultingLabel()
+            : (trim((string) ($this->client?->consulting_label ?? '')) ?: 'Consulenza');
 
         if ($this->period_from && $this->period_to) {
             $period = $this->period_from->isSameMonth($this->period_to)

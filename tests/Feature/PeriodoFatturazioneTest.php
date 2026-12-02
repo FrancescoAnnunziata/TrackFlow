@@ -18,7 +18,7 @@ beforeEach(function () {
 /** Un cliente come Alsea: a ore, trimestrale anticipato, con conguaglio. */
 function clienteAnticipato(): Client
 {
-    return Client::create([
+    return clienteFatturabile([
         'name' => 'Anticipato SpA',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -28,11 +28,11 @@ function clienteAnticipato(): Client
         'default_hourly_rate' => 50,
         'minimum_hours_per_month' => 20,
         'vat_rate' => 22,
-    ]);
+    ], '2026-03-01'); // trimestri: marzo, giugno, settembre, dicembre
 }
 
 it('sul posticipato le spese seguono il periodo fatturato', function () {
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Posticipato SRL',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -41,7 +41,7 @@ it('sul posticipato le spese seguono il periodo fatturato', function () {
         'default_hourly_rate' => 50,
     ]);
 
-    $periodo = PeriodoFatturazione::per($client, Carbon::parse('2026-08-01'));
+    $periodo = PeriodoFatturazione::per($client->contratti->first(), Carbon::parse('2026-08-01'));
 
     expect($periodo->da->toDateString())->toBe('2026-08-01')
         ->and($periodo->a->toDateString())->toBe('2026-08-31')
@@ -51,7 +51,7 @@ it('sul posticipato le spese seguono il periodo fatturato', function () {
 });
 
 it('sull\'anticipato con conguaglio le spese arrivano dal trimestre precedente', function () {
-    $periodo = PeriodoFatturazione::per(clienteAnticipato(), Carbon::parse('2026-09-01'));
+    $periodo = PeriodoFatturazione::per(clienteAnticipato()->contratti->first(), Carbon::parse('2026-09-01'));
 
     expect($periodo->da->toDateString())->toBe('2026-09-01')
         ->and($periodo->a->toDateString())->toBe('2026-11-30')
@@ -64,7 +64,7 @@ it('sull\'anticipato con conguaglio le spese arrivano dal trimestre precedente',
 
 it('forfait e a giornata non conguagliano nemmeno se anticipati', function () {
     foreach ([Client::MODEL_FORFAIT, Client::MODEL_DAILY] as $modello) {
-        $client = Client::create([
+        $client = clienteFatturabile([
             'name' => 'Anticipato '.$modello,
             'emittente_id' => emittenteSocieta()->id,
             'billing_model' => $modello,
@@ -75,8 +75,8 @@ it('forfait e a giornata non conguagliano nemmeno se anticipati', function () {
             'daily_rate' => 290,
         ]);
 
-        expect(PeriodoFatturazione::conguaglia($client))->toBeFalse();
-        expect(PeriodoFatturazione::per($client, Carbon::parse('2026-09-01'))->speseSfasate())->toBeFalse();
+        expect(PeriodoFatturazione::conguaglia($client->contratti->first()))->toBeFalse();
+        expect(PeriodoFatturazione::per($client->contratti->first(), Carbon::parse('2026-09-01'))->speseSfasate())->toBeFalse();
     }
 });
 
@@ -99,12 +99,17 @@ it('il riepilogo nel modale dice da che periodo arrivano le spese', function () 
         ->toContain('06/2026 – 08/2026')
         ->toContain('anticipato');
 
+    expect($riepilogo('2026-06-01'))
+        ->toContain('nessuna spesa da riaddebitare in 03/2026 – 05/2026');
+
+    // Un mese in cui non comincia nessun trimestre: si vede prima di generare.
     expect($riepilogo('2026-08-01'))
-        ->toContain('nessuna spesa da riaddebitare in 05/2026 – 07/2026');
+        ->toContain('Nessun contratto')
+        ->not->toContain('Rimborsi spese');
 });
 
 it('il riepilogo distingue il canale e l\'IVA del cliente', function () {
-    $fiscozen = Client::create([
+    $fiscozen = clienteFatturabile([
         'name' => 'Forfettario SRL',
         'emittente_id' => emittentePiva()->id,
         'billing_model' => Client::MODEL_DAILY,
@@ -123,5 +128,6 @@ it('il riepilogo distingue il canale e l\'IVA del cliente', function () {
         ->toContain('ricreare a mano')
         ->toContain('regime forfettario')
         ->toContain('a giornata € 290,00/gg')
-        ->toContain('mensile');
+        ->toContain('mensile')
+        ->toContain('Contratto di prova');
 });

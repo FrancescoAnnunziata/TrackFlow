@@ -11,7 +11,7 @@ uses(RefreshDatabase::class);
 
 function billableClient(): Client
 {
-    return Client::create([
+    return clienteFatturabile([
         'name' => 'Fioravanti',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -55,7 +55,7 @@ it('renders the client create form with the billing section', function () {
 
 it('renders the client view page with fiscal and billing sections', function () {
     $admin = User::factory()->admin()->create();
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Acme',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -73,8 +73,8 @@ it('renders the client view page with fiscal and billing sections', function () 
         ->assertSee('Milano');
 });
 
-it('persists the billing configuration', function () {
-    $client = Client::create([
+it('keeps the billing terms on the contract', function () {
+    $client = clienteFatturabile([
         'name' => 'Alsea',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -87,12 +87,12 @@ it('persists the billing configuration', function () {
         'vat_rate' => 22,
     ]);
 
-    $fresh = $client->fresh();
+    $contratto = $client->contratti->first();
 
-    expect($fresh->billing_period_months)->toBe(3);
-    expect($fresh->reconcile_previous_period)->toBeTrue();
-    expect((float) $fresh->default_hourly_rate)->toBe(50.0);
-    expect($fresh->isBillableHere())->toBeTrue();
+    expect($contratto->period_months)->toBe(3);
+    expect($contratto->reconcile_previous_period)->toBeTrue();
+    expect((float) $contratto->default_hourly_rate)->toBe(50.0);
+    expect($client->isBillableHere())->toBeTrue();
 });
 
 it('resolves per-user rates with fallback to the default', function () {
@@ -100,7 +100,7 @@ it('resolves per-user rates with fallback to the default', function () {
     $annunziata = User::factory()->create();
     $other = User::factory()->create();
 
-    $client = Client::create([
+    $client = clienteFatturabile([
         'name' => 'Acme',
         'emittente_id' => emittenteSocieta()->id,
         'billing_model' => Client::MODEL_HOURLY,
@@ -109,9 +109,11 @@ it('resolves per-user rates with fallback to the default', function () {
 
     ClientUserRate::create(['client_id' => $client->id, 'user_id' => $annunziata->id, 'hourly_rate' => 40]);
 
-    expect($client->rateForUser($annunziata->id))->toBe(40.0);   // override
-    expect($client->rateForUser($giorgio->id))->toBe(90.0);      // default
-    expect($client->rateForUser($other->id))->toBe(90.0);        // default
+    $contratto = $client->contratti()->with('client.userRates')->first();
+
+    expect($contratto->rateForUser($annunziata->id))->toBe(40.0);   // tariffa della persona
+    expect($contratto->rateForUser($giorgio->id))->toBe(90.0);      // tariffa del contratto
+    expect($contratto->rateForUser($other->id))->toBe(90.0);        // tariffa del contratto
 });
 
 it('marks non-fatture-in-cloud clients as not billable here', function () {

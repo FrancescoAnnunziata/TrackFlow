@@ -12,7 +12,7 @@ it('renderizza il manuale per gli admin', function () {
         ->test(Guida::class)
         ->assertSuccessful()
         // I due punti che si sbagliano più spesso devono restare nel manuale.
-        ->assertSee('Alsea', escape: false)
+        ->assertSee('Contratti anticipati', escape: false)
         ->assertSee('giorgio@g8labs.it', escape: false);
 });
 
