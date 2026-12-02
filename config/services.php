@@ -149,12 +149,6 @@ return [
     // Promemoria dei rinnovi degli abbonamenti fornitori (App\Models\Abbonamento).
     // Il default è quello giusto per la produzione, così non serve toccare il
     // .env condiviso; la variabile resta per cambiarlo senza un rilascio.
-    // Mail di fine mese sulle fatture dei contratti (contratti:controllo-fatture).
-    // Più indirizzi separati da virgola; gli indirizzi veri stanno nel .env.
-    'contratti' => [
-        'promemoria_a' => env('CONTRATTI_PROMEMORIA_A', env('ABBONAMENTI_PROMEMORIA_A', 'giorgio.giotto@g8labs.it')),
-    ],
-
     'abbonamenti' => [
         'promemoria_a' => env('ABBONAMENTI_PROMEMORIA_A', 'giorgio.giotto@g8labs.it'),
     ],

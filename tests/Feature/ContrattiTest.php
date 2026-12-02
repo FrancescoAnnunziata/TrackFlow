@@ -1,12 +1,14 @@
 <?php
 
 use App\Assistant\Tools\ReadContrattiTool;
+use App\Filament\Pages\Impostazioni;
 use App\Filament\Resources\Contratti\ContrattoResource;
 use App\Filament\Resources\Contratti\Pages\ListContratti;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Quotes\Pages\ViewQuote;
 use App\Models\Client;
 use App\Models\Contratto;
+use App\Models\Impostazione;
 use App\Models\Invoice;
 use App\Models\Quote;
 use App\Models\User;
@@ -146,20 +148,20 @@ it('lists completed quotes without an invoice, and lets an admin mark a quote co
 
 it('sends the end-of-month mail to every recipient, even when everything is in order', function () {
     Notification::fake();
-    config(['services.contratti.promemoria_a' => 'giorgio@example.com, paola@example.com']);
+    Impostazione::set(Impostazione::DESTINATARI_CONTROLLO_FATTURE, ['uno@example.com', 'due@example.com']);
 
     $this->artisan('contratti:controllo-fatture')->assertSuccessful();
 
     Notification::assertSentOnDemandTimes(ControlloFattureContrattiNotification::class, 2);
     Notification::assertSentOnDemand(ControlloFattureContrattiNotification::class, function ($n, $channels, AnonymousNotifiable $to) {
-        return $to->routes['mail'] === 'paola@example.com'
+        return $to->routes['mail'] === 'due@example.com'
             && str_contains($n->toMail($to)->subject, 'tutto in regola');
     });
 });
 
 it('puts the missing invoices in the mail', function () {
     Notification::fake();
-    config(['services.contratti.promemoria_a' => 'giorgio@example.com']);
+    Impostazione::set(Impostazione::DESTINATARI_CONTROLLO_FATTURE, ['uno@example.com']);
     contratto(['starts_on' => '2026-11-01', 'title' => 'Canone SaaS']);
 
     $this->artisan('contratti:controllo-fatture')->assertSuccessful();
@@ -205,4 +207,33 @@ it('renders the contract pages and the invoice form with the contracts field', f
     $this->get(ContrattoResource::getUrl('create'))->assertOk();
     $this->get(ContrattoResource::getUrl('edit', ['record' => $c]))->assertOk()->assertSee('Voci economiche');
     $this->get(InvoiceResource::getUrl('edit', ['record' => $invoice]))->assertOk()->assertSee('Contratti');
+});
+
+it('falls back to the subscriptions recipients when none are set for the billing check', function () {
+    config(['services.abbonamenti.promemoria_a' => 'riserva@example.com']);
+    expect(Impostazione::destinatariControlloFatture())->toBe(['riserva@example.com']);
+
+    Impostazione::set(Impostazione::DESTINATARI_ABBONAMENTI, ['abbonamenti@example.com']);
+    expect(Impostazione::destinatariControlloFatture())->toBe(['abbonamenti@example.com']);
+
+    Impostazione::set(Impostazione::DESTINATARI_CONTROLLO_FATTURE, ['fatture@example.com', 'non-una-mail']);
+    expect(Impostazione::destinatariControlloFatture())->toBe(['fatture@example.com']);
+});
+
+it('lets a finance user set the mail recipients from the settings page', function () {
+    $this->actingAs($this->user);
+
+    Livewire::test(Impostazioni::class)
+        ->fillForm(['controllo_fatture' => ['uno@example.com', 'due@example.com'], 'abbonamenti' => ['uno@example.com']])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(Impostazione::destinatariControlloFatture())->toBe(['uno@example.com', 'due@example.com']);
+    expect(Impostazione::destinatariAbbonamenti())->toBe(['uno@example.com']);
+});
+
+it('keeps the settings page away from users who do not manage finance', function () {
+    $this->actingAs(User::factory()->create(['role' => 'accountant']));
+
+    $this->get(Impostazioni::getUrl())->assertForbidden();
 });

@@ -114,8 +114,10 @@
                 <em>Da fatturare: novembre 2026</em>, <em>In bozza: novembre 2026</em>. Il filtro <em>Solo da fatturare</em>
                 mostra solo quelli scoperti.</p>
             <div class="g-callout g-info">
-                <strong>La mail di fine mese.</strong> A mezzanotte dell'ultimo giorno del mese arriva a Giorgio e a te una
-                mail con i contratti da fatturare o in bozza e i preventivi completati senza fattura. Arriva anche quando è
+                <strong>La mail di fine mese.</strong> A mezzanotte dell'ultimo giorno del mese parte una mail con i
+                contratti da fatturare o in bozza e i preventivi completati senza fattura. I destinatari si scelgono in
+                <strong>Impostazioni → Notifiche</strong>: si scrive un indirizzo, si preme Invio, poi
+                <span class="g-kbd">Salva</span>. Arriva anche quando è
                 tutto in regola, con oggetto <em>«tutto in regola»</em>: se non arriva, qualcosa non ha funzionato.
                 La stessa domanda si può fare all'assistente: <em>«ho fatto tutte le fatture di questo mese?»</em>.
             </div>
@@ -720,8 +722,8 @@
             <p>Alcune spese si rinnovano da sole <strong>ogni tre mesi o ogni anno</strong>: domini, hosting, licenze
                 software. Se nessuno se ne ricorda, si pagano anche quando non servono più. Per questo TrackFlow tiene
                 l'elenco degli <strong>abbonamenti</strong> (menu <strong>Controllo Finanziario → Abbonamenti</strong>)
-                e <strong>una settimana prima di ogni rinnovo manda una mail a Giorgio</strong>, così c'è tempo per
-                disdire.</p>
+                e <strong>una settimana prima di ogni rinnovo manda una mail</strong>, così c'è tempo per disdire. A chi
+                arriva si decide in <strong>Impostazioni → Notifiche</strong>.</p>
             <p>Mentre sistemi i movimenti del mese, quando trovi una spesa di questo tipo:</p>
             <ol class="g-ol">
                 <li>Sul movimento (menu <strong>Movimenti bancari</strong>) o sulla fattura passiva (menu

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Impostazione;
 use App\Notifications\ControlloFattureContrattiNotification;
 use App\Services\Contratti\ControlloFatturazione;
 use Carbon\CarbonImmutable;
@@ -27,7 +28,8 @@ class SendContrattiControlloFatture extends Command
             $this->line(sprintf('Preventivo %s · %s → completato, da fatturare', $q->number, $q->client?->name));
         }
 
-        $destinatari = array_values(array_filter(array_map('trim', explode(',', (string) config('services.contratti.promemoria_a')))));
+        // Si impostano da Impostazioni → Notifiche, non dal .env.
+        $destinatari = Impostazione::destinatariControlloFatture();
 
         if ($this->option('dry-run')) {
             $this->info('[dry-run] mail non inviata a '.implode(', ', $destinatari).'.');

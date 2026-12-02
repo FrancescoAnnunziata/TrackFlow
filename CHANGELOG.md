@@ -20,9 +20,12 @@ commit e nelle PR.
   fattura copre, anche più d'uno. «Genera fattura» lo compila da solo.
 - Sui preventivi accettati c'è il pulsante **Segna come completato**. Un
   preventivo completato senza fattura collegata viene segnalato da fatturare.
-- A mezzanotte dell'ultimo giorno del mese parte una **mail** a Giorgio e a
-  Paola con i contratti da fatturare o in bozza e i preventivi completati senza
-  fattura. Parte anche quando è tutto in regola.
+- A mezzanotte dell'ultimo giorno del mese parte una **mail** con i contratti
+  da fatturare o in bozza e i preventivi completati senza fattura. Parte anche
+  quando è tutto in regola.
+- Nuova pagina **Impostazioni → Notifiche**: da lì si scelgono i destinatari
+  della mail di fine mese e del promemoria dei rinnovi degli abbonamenti, senza
+  passare dal file di configurazione del server.
 - L'assistente legge contratti e stato della fatturazione (strumento
   `read_contracts`), solo per chi gestisce la finanza. Il commercialista non
   vede i contratti.

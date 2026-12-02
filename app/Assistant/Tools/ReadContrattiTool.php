@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
  * stesso calcolo della mail di fine mese.
  *
  * Esposto solo a chi gestisce la finanza: il commercialista non vede i
- * contratti (scelta del 02/12/2026, da rivedere solo su decisione di Giorgio).
+ * contratti (scelta del 02/12/2026, da rivedere solo con una decisione esplicita).
  */
 class ReadContrattiTool implements AssistantTool
 {
