@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Abbonamento;
+use App\Models\Impostazione;
 use App\Notifications\AbbonamentiInRinnovoNotification;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
@@ -44,7 +45,9 @@ class SendAbbonamentiReminders extends Command
             return self::SUCCESS;
         }
 
-        $to = (string) config('services.abbonamenti.promemoria_a');
+        // Da Impostazioni → Notifiche; il .env resta solo come riserva.
+        $destinatari = Impostazione::destinatariAbbonamenti();
+        $to = implode(', ', $destinatari);
 
         foreach ($due as $a) {
             $this->line(sprintf('%s → %s', $a->next_renewal_on->format('d/m/Y'), $a->name));
@@ -56,7 +59,9 @@ class SendAbbonamentiReminders extends Command
             return self::SUCCESS;
         }
 
-        Notification::route('mail', $to)->notify(new AbbonamentiInRinnovoNotification($due));
+        foreach ($destinatari as $indirizzo) {
+            Notification::route('mail', $indirizzo)->notify(new AbbonamentiInRinnovoNotification($due));
+        }
 
         foreach ($due as $a) {
             $a->reminded_for = $a->next_renewal_on;

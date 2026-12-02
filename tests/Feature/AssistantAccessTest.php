@@ -132,3 +132,12 @@ it('exposes subscriptions reading to the accountant but proposing only to financ
     expect(toolNamesFor($admin))->toContain('read_subscriptions')->toContain('propose_mark_as_subscription');
     expect(toolNamesFor($accountant))->toContain('read_subscriptions')->not->toContain('propose_mark_as_subscription');
 });
+
+it('exposes contracts reading only to finance users, not to the accountant', function () {
+    // Decisione del 02/12/2026: il commercialista non vede i contratti.
+    $admin = User::factory()->admin()->create();
+    $accountant = User::factory()->create(['role' => 'accountant']);
+
+    expect(toolNamesFor($admin))->toContain('read_contracts');
+    expect(toolNamesFor($accountant))->not->toContain('read_contracts');
+});

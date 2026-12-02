@@ -3,6 +3,7 @@
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Models\Client;
 use App\Models\ClientUserRate;
+use App\Models\Contratto;
 use App\Models\Expense;
 use App\Models\Hour;
 use App\Models\Invoice;
@@ -285,4 +286,25 @@ it('always aggregates expenses into a single art.15 line', function () {
     expect($expenseLines)->toHaveCount(1);
     expect((float) $expenseLines->first()->net_price)->toBe(113.5); // 23.5 + 90
     expect($invoice->expenses)->toHaveCount(2);
+});
+
+it('links the generated invoice to the recurring contracts running in the period', function () {
+    $client = Client::create([
+        'name' => 'Contratti SpA',
+        'emittente_id' => emittenteSocieta()->id,
+        'billing_model' => Client::MODEL_FORFAIT,
+        'billing_period_months' => 1,
+        'forfait_amount' => 500,
+        'vat_rate' => 22,
+    ]);
+    $base = ['client_id' => $client->id, 'period_months' => 1, 'billing_timing' => Client::TIMING_ARREARS];
+    $canone = Contratto::create($base + ['title' => 'Canone', 'starts_on' => '2026-02-16']);
+    $concluso = Contratto::create($base + ['title' => 'Addendum', 'starts_on' => '2026-02-01', 'ends_on' => '2026-08-01']);
+    $unaTantum = Contratto::create(['client_id' => $client->id, 'title' => 'Setup', 'starts_on' => '2026-03-01']);
+
+    $invoice = app(InvoiceBuilder::class)->build($client, CarbonImmutable::parse('2026-11-01'));
+
+    expect($invoice->contratti()->pluck('contratti.id')->all())->toBe([$canone->id]);
+    expect($concluso->invoices()->count())->toBe(0);
+    expect($unaTantum->invoices()->count())->toBe(0);
 });

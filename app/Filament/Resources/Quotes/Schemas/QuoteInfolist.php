@@ -172,6 +172,10 @@ class QuoteInfolist
                             ->state(fn (Quote $record): ?string => $record->acceptedBy?->name ?? $record->acceptance_author)
                             ->placeholder('—'),
                         TextEntry::make('accepted_at')->label('Accettato il')->dateTime()->placeholder('—'),
+                        TextEntry::make('completed_at')
+                            ->label('Lavoro completato il')
+                            ->date('d/m/Y')
+                            ->placeholder('Non ancora: «Segna come completato» quando il lavoro è finito'),
                         TextEntry::make('invoice.number')
                             ->label('Fattura generata')
                             ->placeholder('—'),

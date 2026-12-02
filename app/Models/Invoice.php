@@ -103,6 +103,12 @@ class Invoice extends Model
         return $this->belongsTo(Client::class);
     }
 
+    /** Contratti coperti da questa fattura: più d'uno se ne raccoglie le voci. */
+    public function contratti(): BelongsToMany
+    {
+        return $this->belongsToMany(Contratto::class)->withTimestamps();
+    }
+
     public function emittente(): BelongsTo
     {
         return $this->belongsTo(Emittente::class);

@@ -10,6 +10,7 @@ use App\Assistant\Tools\ProposeTransferTool;
 use App\Assistant\Tools\ReadAbbonamentiTool;
 use App\Assistant\Tools\ReadActiveInvoicesTool;
 use App\Assistant\Tools\ReadBankMovementsTool;
+use App\Assistant\Tools\ReadContrattiTool;
 use App\Assistant\Tools\ReadInvoiceExpensesTool;
 use App\Assistant\Tools\ReadPassiveInvoicesTool;
 use App\Assistant\Tools\ReadReimbursementAttachmentTool;
@@ -115,6 +116,9 @@ class AssistantRunner
         // può eseguirle: riconciliazione, segna come costo, segna come giroconto,
         // segna come abbonamento.
         if ($canReconcile) {
+            // Lettura, ma solo per chi gestisce la finanza: il commercialista
+            // non vede i contratti (02/12/2026).
+            $tools[] = app(ReadContrattiTool::class);
             $tools[] = app(ProposeReconciliationTool::class);
             $tools[] = app(ProposeCostTool::class);
             $tools[] = app(ProposeTransferTool::class);
@@ -202,6 +206,10 @@ class AssistantRunner
         }
 
         return $common."\n\n".<<<'PROMPT'
+        Puoi leggere anche i CONTRATTI con i clienti (read_contracts): cadenza di fatturazione, durata, voci
+        economiche e, per ciascuno, se le fatture dovute sono state emesse («Da fatturare», «In bozza», «In regola»),
+        più i preventivi completati senza fattura. Usalo quando ti chiedono se mancano fatture da emettere.
+
         Inoltre puoi PROPORRE azioni sui movimenti (NON le esegui: prepari proposte che l'utente conferma):
         - riconciliare un movimento verso uno o più documenti;
         - segnare un'USCITA come COSTO diretto (con la categoria giusta), se non c'è una fattura passiva dietro;

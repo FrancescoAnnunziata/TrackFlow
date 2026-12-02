@@ -50,3 +50,7 @@ Schedule::command('acube:sync')
     ->when(fn (): bool => app(AcubeClient::class)->configured()
         && Emittente::where('canale_invio', Emittente::CANALE_ACUBE)->exists())
     ->withoutOverlapping();
+
+// Controllo fatture dei contratti: a mezzanotte dell'ultimo giorno del mese,
+// così il giorno stesso si emettono le posticipate del mese che si chiude.
+Schedule::command('contratti:controllo-fatture')->lastDayOfMonth('00:00')->timezone('Europe/Rome');
