@@ -178,6 +178,48 @@ class Contratto extends Model
         return (int) $first->diffInMonths($month) % $this->period_months === 0;
     }
 
+    /**
+     * Perché nel mese indicato non comincia un periodo di questo contratto, e
+     * quale mese scegliere invece. Null se il periodo comincia o se il contratto
+     * è una tantum.
+     */
+    public function motivoNessunPeriodo(CarbonInterface $month): ?string
+    {
+        if (! $this->isRecurring() || $this->startsPeriodIn($month)) {
+            return null;
+        }
+
+        $month = CarbonImmutable::parse($month)->startOfMonth();
+        $first = $this->starts_on->startOfMonth();
+        $titolo = "«{$this->title}»";
+        $mese = fn (CarbonImmutable $m): string => $m->locale('it')->translatedFormat('F Y');
+
+        if ($month->lt($first)) {
+            return "{$titolo} comincia a {$mese($first)}.";
+        }
+
+        $end = $this->effectiveEndsOn($month);
+        if ($end !== null && $month->gt($end)) {
+            return "{$titolo} è concluso il {$end->format('d/m/Y')}.";
+        }
+
+        $pm = $this->period_months;
+        $corrente = $first->addMonthsNoOverflow(intdiv((int) $first->diffInMonths($month), $pm) * $pm);
+        $prossimo = $corrente->addMonthsNoOverflow($pm);
+        $cadenza = mb_strtolower(self::periodOptions()[$pm] ?? "ogni {$pm} mesi");
+
+        $mesiInizio = '';
+        if ($pm < 12 && 12 % $pm === 0) {
+            $nomi = collect(range(0, 12 / $pm - 1))
+                ->map(fn (int $i): string => $first->addMonthsNoOverflow($i * $pm)->locale('it')->translatedFormat('F'));
+            $mesiInizio = ': i periodi cominciano a '.$nomi->slice(0, -1)->join(', ').' e '.$nomi->last();
+        }
+
+        return "{$titolo} si fattura con cadenza {$cadenza}{$mesiInizio}. "
+            .'Il periodo che comprende '.$mese($month).' è '.self::periodLabel($corrente, $corrente->addMonthsNoOverflow($pm - 1)).' e si genera scegliendo '.$mese($corrente).'; '
+            .'il prossimo comincia a '.$mese($prossimo).'.';
+    }
+
     public function isRecurring(): bool
     {
         return $this->period_months !== null && $this->period_months > 0;

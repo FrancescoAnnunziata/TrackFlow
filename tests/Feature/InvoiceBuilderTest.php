@@ -312,11 +312,35 @@ it('puts every contract that starts a period in the month into one invoice', fun
     expect($dicembre->period_to->format('Y-m-d'))->toBe('2027-02-28');
 });
 
+it('says which month to choose when no period starts in the chosen one', function () {
+    $client = Client::create(['name' => 'Trimestrale SRL', 'emittente_id' => emittenteSocieta()->id, 'vat_rate' => 22]);
+    Contratto::create([
+        'client_id' => $client->id, 'title' => 'Servizi digitali', 'starts_on' => '2026-09-01', 'ends_on' => '2027-08-31',
+        'tacit_renewal' => true, 'period_months' => 3, 'billing_timing' => Client::TIMING_ADVANCE,
+        'billing_model' => Client::MODEL_FORFAIT, 'forfait_amount' => 3000,
+    ]);
+
+    $errore = fn (string $mese): string => rescue(
+        fn () => app(InvoiceBuilder::class)->build($client, CarbonImmutable::parse($mese)) && '',
+        fn (BillingException $e): string => $e->getMessage(),
+        report: false,
+    );
+
+    expect($errore('2027-01-01'))
+        ->toContain('In gennaio 2027 non comincia nessun periodo')
+        ->toContain('i periodi cominciano a settembre, dicembre, marzo e giugno')
+        ->toContain('è dicembre 2026 – febbraio 2027 e si genera scegliendo dicembre 2026')
+        ->toContain('il prossimo comincia a marzo 2027')
+        ->toContain('«Crea vuota»');
+
+    expect($errore('2026-07-01'))->toContain('«Servizi digitali» comincia a settembre 2026.');
+});
+
 it('refuses to generate without a contract, or when two contracts bill the same hours', function () {
     $client = Client::create(['name' => 'Senza contratto', 'emittente_id' => emittenteSocieta()->id, 'vat_rate' => 22]);
 
     expect(fn () => app(InvoiceBuilder::class)->build($client, CarbonImmutable::parse('2026-11-01')))
-        ->toThrow(BillingException::class, 'non c\'è un contratto');
+        ->toThrow(BillingException::class, 'non ha contratti con fatturazione periodica');
 
     $base = ['client_id' => $client->id, 'period_months' => 1, 'starts_on' => '2026-01-01', 'billing_model' => Client::MODEL_HOURLY, 'default_hourly_rate' => 50];
     Contratto::create($base + ['title' => 'Ore A']);

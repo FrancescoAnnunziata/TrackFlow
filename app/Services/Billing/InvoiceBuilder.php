@@ -46,6 +46,35 @@ class InvoiceBuilder
     }
 
     /**
+     * Spiegazione, una frase per riga, del perché nel mese scelto non si genera
+     * niente: per ogni contratto periodico dice quale mese scegliere invece.
+     *
+     * @return list<string>
+     */
+    public function motiviNessunContratto(Client $client, CarbonInterface $periodStart): array
+    {
+        $mese = CarbonImmutable::parse($periodStart)->startOfMonth();
+        $periodici = Contratto::query()
+            ->where('client_id', $client->id)
+            ->whereNotNull('period_months')
+            ->orderBy('starts_on')
+            ->get();
+
+        if ($periodici->isEmpty()) {
+            return [
+                'Il cliente non ha contratti con fatturazione periodica.',
+                'Crea il contratto dalla scheda del cliente, oppure crea la fattura a mano con «Crea vuota».',
+            ];
+        }
+
+        return [
+            'In '.$mese->locale('it')->translatedFormat('F Y').' non comincia nessun periodo da fatturare.',
+            ...$periodici->map(fn (Contratto $c): ?string => $c->motivoNessunPeriodo($mese))->filter()->values()->all(),
+            'Scegli il mese in cui comincia il periodo, oppure crea la fattura a mano con «Crea vuota».',
+        ];
+    }
+
+    /**
      * @param  CarbonInterface  $periodStart  Primo mese del periodo da fatturare.
      *
      * @throws BillingException se nel mese non comincia il periodo di nessun contratto,
@@ -56,7 +85,7 @@ class InvoiceBuilder
         $contratti = $this->contrattiPer($client, $periodStart);
 
         if ($contratti->isEmpty()) {
-            throw new BillingException('Per questo cliente non c\'è un contratto con un periodo che comincia nel mese scelto. Controlla i contratti del cliente, oppure crea la fattura a mano con «Crea vuota».');
+            throw new BillingException(implode(' ', $this->motiviNessunContratto($client, $periodStart)));
         }
 
         if ($contratti->filter(fn (Contratto $c): bool => $c->isHoursBased())->count() > 1) {
