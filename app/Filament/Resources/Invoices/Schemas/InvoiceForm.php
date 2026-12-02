@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices\Schemas;
 
 use App\Models\Client;
+use App\Models\Contratto;
 use App\Models\Emittente;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
@@ -13,6 +14,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class InvoiceForm
@@ -51,7 +53,27 @@ class InvoiceForm
                             ->preload()
                             ->required()
                             // Il testo del campo Numero dipende dal provider.
-                            ->live(),
+                            ->live()
+                            // Un solo contratto in corso: lo propone già selezionato.
+                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                $attivi = $state === null ? collect() : Contratto::query()
+                                    ->where('client_id', $state)->whereNotNull('period_months')->activeOn()->pluck('id');
+                                $set('contratti', $attivi->count() === 1 ? $attivi->all() : []);
+                            }),
+                        // Quali contratti copre la fattura: è così che il controllo
+                        // di fine mese sa che quel periodo è fatturato. Più d'uno
+                        // se la fattura raccoglie le voci di più contratti.
+                        Select::make('contratti')
+                            ->label('Contratti')
+                            ->multiple()
+                            ->relationship(
+                                'contratti',
+                                'title',
+                                fn ($query, Get $get) => $query->where('client_id', $get('client_id') ?: 0),
+                            )
+                            ->preload()
+                            ->helperText('Indica il contratto che la fattura copre: è così che la mail di fine mese sa che il periodo è fatturato. Vuoto per i lavori fuori contratto.')
+                            ->visible(fn (Get $get): bool => filled($get('client_id'))),
                         Select::make('status')
                             ->label('Stato')
                             ->options([

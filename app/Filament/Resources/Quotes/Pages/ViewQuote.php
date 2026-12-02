@@ -40,6 +40,7 @@ class ViewQuote extends ViewRecord
             $this->copyLinkAction(),
             $this->recordAcceptanceAction(),
             $this->uploadSignedCopyAction(),
+            $this->markCompletedAction(),
             $this->generateInvoiceAction(),
             EditAction::make()
                 ->visible(fn (Quote $record): bool => auth()->user()->isAdmin()),
@@ -391,6 +392,32 @@ class ViewQuote extends ViewRecord
                     ->success()
                     ->title('Copia firmata caricata')
                     ->body('È questa ora la copia che fa fede: «Scarica il PDF» restituisce la scansione.')
+                    ->send();
+            });
+    }
+
+    /**
+     * Admin: il lavoro del preventivo è finito. Da qui in poi, finché non c'è
+     * una fattura collegata, la mail di fine mese lo segnala da fatturare.
+     */
+    private function markCompletedAction(): Action
+    {
+        return Action::make('markCompleted')
+            ->label('Segna come completato')
+            ->icon(Heroicon::OutlinedCheckCircle)
+            ->color('gray')
+            ->visible(fn (Quote $record): bool => auth()->user()->isAdmin()
+                && $record->status === Quote::STATUS_ACCEPTED
+                && $record->invoice_id === null
+                && $record->completed_at === null)
+            ->requiresConfirmation()
+            ->modalDescription('Il lavoro è finito. Finché non generi la fattura, il preventivo compare fra le cose da fatturare nella mail di fine mese.')
+            ->action(function (Quote $record): void {
+                $record->forceFill(['completed_at' => now()])->save();
+
+                FilamentNotification::make()
+                    ->success()
+                    ->title('Preventivo segnato come completato')
                     ->send();
             });
     }

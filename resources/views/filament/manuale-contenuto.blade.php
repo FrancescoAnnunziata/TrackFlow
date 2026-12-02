@@ -90,6 +90,43 @@
             <p class="g-muted">Modello di pagamento e IVA sono già impostati sul profilo di ogni cliente (menu <strong>Clienti</strong>): TrackFlow li applica da solo. Questa tabella è solo un promemoria.</p>
         </div>
 
+        {{-- Contratti e controllo di fine mese --}}
+        <div class="g-card">
+            <p class="g-h">📄 I contratti e la mail di fine mese</p>
+            <p>Ogni accordo con un cliente è registrato come <strong>contratto</strong>: menu <strong>Controllo
+                Finanziario → Contratti</strong>. Un cliente può averne più d'uno, ciascuno con la sua cadenza. Del
+                contratto TrackFlow conosce inizio e fine, rinnovo tacito, preavviso, <strong>cadenza di
+                fatturazione</strong> (mensile, trimestrale, semestrale, annuale) e se si fattura <strong>anticipato</strong>
+                (a inizio periodo) o <strong>posticipato</strong> (a periodo finito). Il PDF firmato è allegato al contratto:
+                si scarica con <span class="g-kbd">PDF firmato</span>.</p>
+            <p class="g-sub">Come TrackFlow capisce se manca una fattura</p>
+            <ul class="g-list">
+                <li>Dalla cadenza ricava i periodi, a partire dal mese di inizio del contratto.</li>
+                <li>Un periodo <strong>posticipato</strong> va fatturato dall'<strong>ultimo giorno</strong> del periodo;
+                    uno <strong>anticipato</strong> dal <strong>primo giorno</strong>.</li>
+                <li>Il periodo è fatturato se c'è una fattura di quel contratto il cui periodo <em>dal/al</em> lo comprende.
+                    Se quella fattura è ancora una bozza, il periodo risulta <strong>in bozza</strong>.</li>
+                <li>Con il rinnovo tacito, alla scadenza il contratto continua da solo di anno in anno. Un contratto senza
+                    cadenza (una tantum) è solo archivio: non viene controllato.</li>
+                <li>Si guardano gli ultimi sei mesi.</li>
+            </ul>
+            <p>Lo stato si vede nella colonna <strong>Fatturazione</strong> dell'elenco Contratti: <em>In regola</em>,
+                <em>Da fatturare: novembre 2026</em>, <em>In bozza: novembre 2026</em>. Il filtro <em>Solo da fatturare</em>
+                mostra solo quelli scoperti.</p>
+            <div class="g-callout g-info">
+                <strong>La mail di fine mese.</strong> A mezzanotte dell'ultimo giorno del mese arriva a Giorgio e a te una
+                mail con i contratti da fatturare o in bozza e i preventivi completati senza fattura. Arriva anche quando è
+                tutto in regola, con oggetto <em>«tutto in regola»</em>: se non arriva, qualcosa non ha funzionato.
+                La stessa domanda si può fare all'assistente: <em>«ho fatto tutte le fatture di questo mese?»</em>.
+            </div>
+            <div class="g-callout g-warn">
+                <strong>La fattura deve indicare il contratto.</strong> Con <span class="g-kbd">Genera fattura</span> lo fa
+                da sola. Se crei o modifichi una fattura a mano, nel campo <strong>Contratti</strong> scegli il contratto
+                che copre: se il cliente ne ha uno solo in corso è già selezionato. Una fattura senza contratto, emessa
+                dopo che il contratto è stato registrato, per il controllo non conta.
+            </div>
+        </div>
+
         {{-- STEP 1 --}}
         <div class="g-card">
             <div class="g-head"><span class="g-num">1</span><p class="g-h">Prima di iniziare: il cliente</p></div>
@@ -115,6 +152,7 @@
                 <li>Scegli il <strong>Cliente</strong> e l'<strong>Inizio periodo</strong> (il mese; la durata la decide la periodicità del cliente).</li>
                 <li><span class="g-kbd">Genera</span>. Compare <em>«Bozza fattura generata»</em> e ti ritrovi nella fattura, con le righe già calcolate.</li>
             </ol>
+            <p class="g-muted">La fattura generata è già collegata ai contratti in corso del cliente (campo <strong>Contratti</strong>): è così che la mail di fine mese sa che quel periodo è fatturato.</p>
             <div class="g-callout g-info">C'è anche <span class="g-kbd">Crea vuota</span> per partire da zero, ma nel 99% dei casi si usa <strong>Genera fattura</strong>: fa il lavoro partendo da ore e spese del periodo.</div>
         </div>
 
@@ -860,6 +898,10 @@
                 dal suo link, non ci arriva. La <strong>copia firmata</strong> invece sì — è il suo stesso documento, ed
                 è quella che scarica anche lui.</p>
             <div class="g-callout g-warn"><strong>Da non fare:</strong> registrare un'accettazione che il cliente non ha dato per iscritto o a voce, per «portarsi avanti». Se non c'è una prova da allegare, chiedi a Giorgio prima.</div>
+            <p class="g-sub">Quando il lavoro è finito</p>
+            <p>Sul preventivo accettato, a lavoro concluso, premi <span class="g-kbd">Segna come completato</span>. Da quel
+                momento, finché non c'è una fattura collegata (<span class="g-kbd">Genera fattura</span> dal preventivo),
+                il preventivo compare nella mail di fine mese fra le cose da fatturare.</p>
         </div>
 
         {{-- Nota di credito --}}

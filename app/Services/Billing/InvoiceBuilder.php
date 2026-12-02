@@ -3,6 +3,7 @@
 namespace App\Services\Billing;
 
 use App\Models\Client;
+use App\Models\Contratto;
 use App\Models\Expense;
 use App\Models\Hour;
 use App\Models\Invoice;
@@ -72,6 +73,19 @@ class InvoiceBuilder
             $lines->values()->each(function (array $line, int $i) use ($invoice): void {
                 $invoice->items()->create($line + ['sort' => $i]);
             });
+
+            // La fattura generata copre i contratti periodici del cliente in
+            // corso nel periodo: è così che il controllo di fine mese la conta.
+            $invoice->contratti()->sync(
+                Contratto::query()
+                    ->where('client_id', $client->id)
+                    ->whereNotNull('period_months')
+                    ->whereDate('starts_on', '<=', $to)
+                    ->get()
+                    ->filter(fn (Contratto $c): bool => $c->effectiveEndsOn($from) === null || $c->effectiveEndsOn($from)->gte($from))
+                    ->pluck('id')
+                    ->all(),
+            );
 
             return $invoice->fresh(['items', 'hours', 'expenses', 'client']);
         });

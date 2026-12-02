@@ -1,6 +1,6 @@
 # TrackFlow — istruzioni per Claude
 
-## Due controlli obbligatori a ogni modifica
+## Tre controlli obbligatori a ogni modifica
 
 Non sono suggerimenti: vanno fatti prima di considerare finito un lavoro, anche
 quando la modifica sembra non c'entrare niente con l'assistente o col manuale.
@@ -50,6 +50,21 @@ admin (`AssistantRunner::toolRegistry`).
 Attenzione al ruolo `accountant`: in TrackFlow non vede nessuna risorsa
 Filament, l'assistente è la sua unica finestra sui dati. Ogni tool di lettura
 che aggiungi allarga quello che il commercialista può vedere.
+
+### 3. Il changelog va aggiornato
+
+`CHANGELOG.md`, nella radice, racconta le modifiche che cambiano qualcosa per
+chi usa TrackFlow: funzioni nuove, comportamenti diversi, correzioni che si
+notano. Ogni volta che una modifica di questo tipo va su `master`, aggiungi una
+voce nella sezione del giorno (in alto, la più recente), nello stesso commit o
+nella stessa PR della modifica.
+
+Si scrive per chi usa il programma, non per chi legge il codice: cosa cambia e
+dove si vede, non quali classi sono state toccate. Gli aggiornamenti di routine
+delle dipendenze non ci vanno; quelli di sicurezza sì, in una riga.
+
+Il changelog non sostituisce il manuale: il manuale dice come si fa oggi, il
+changelog cosa è cambiato e quando.
 
 ### Buchi accettati (decisione esplicita di Giorgio, 2 ottobre 2026)
 

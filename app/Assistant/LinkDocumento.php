@@ -4,6 +4,7 @@ namespace App\Assistant;
 
 use App\Filament\Resources\Abbonamenti\AbbonamentoResource;
 use App\Filament\Resources\BankTransactions\BankTransactionResource;
+use App\Filament\Resources\Contratti\ContrattoResource;
 use App\Filament\Resources\Costi\CostoResource;
 use App\Filament\Resources\Expenses\ExpenseResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -66,6 +67,12 @@ class LinkDocumento
     {
         // Gli abbonamenti non hanno la pagina di sola lettura.
         return self::costruisci(AbbonamentoResource::class, 'edit', $id);
+    }
+
+    public static function contratto(int $id): string
+    {
+        // I contratti non hanno la pagina di sola lettura.
+        return self::costruisci(ContrattoResource::class, 'edit', $id);
     }
 
     /**
