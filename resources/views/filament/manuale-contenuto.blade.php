@@ -267,13 +267,13 @@
                 </div>
             </div>
             <div class="g-block purple">
-                <p class="g-bt">Clienti Giorgio Giotto con A-Cube — invio da TrackFlow</p>
-                <p>Vale quando nella pagina <strong>Emittenti</strong> il canale di invio di Giorgio Giotto è <strong>A-Cube</strong> (previsto dal 1° gennaio 2027). Da quel momento Fiscozen non si usa più: la fattura parte da TrackFlow.</p>
+                <p class="g-bt">Clienti Giorgio Giotto con Openapi — invio da TrackFlow</p>
+                <p>Vale quando nella pagina <strong>Emittenti</strong> il canale di invio di Giorgio Giotto è <strong>Openapi</strong> (previsto dal 1° gennaio 2027). Da quel momento Fiscozen non si usa più: la fattura parte da TrackFlow.</p>
                 <ol class="g-ol">
                     <li>Genera la fattura come sempre e controllala. Lascia vuoto il <strong>Numero</strong>.</li>
                     <li>Apri la fattura (<em>Visualizza</em>) e premi <span class="g-kbd">Invia allo SdI</span>. TrackFlow assegna il numero successivo della serie dell'anno (per esempio <em>3/2027</em>, le note di credito <em>NC/1/2027</em>) e la invia.</li>
                     <li>Se mancano dati (P.IVA o codice fiscale, indirizzo, CAP del cliente, oppure dati dell'emittente) l'invio si ferma prima di assegnare il numero e dice cosa completare.</li>
-                    <li>L'esito arriva in genere entro qualche minuto. TrackFlow lo controlla ogni ora; per vederlo subito c'è <span class="g-kbd">Aggiorna esito SdI</span>. Lo trovi nella sezione <strong>Fattura elettronica (SdI)</strong> della fattura e nella colonna <strong>SdI</strong> dell'elenco.</li>
+                    <li>L'esito arriva in genere entro qualche minuto e TrackFlow lo registra da solo; in più lo ricontrolla ogni ora. Per verificarlo subito c'è <span class="g-kbd">Aggiorna esito SdI</span>. Lo trovi nella sezione <strong>Fattura elettronica (SdI)</strong> della fattura e nella colonna <strong>SdI</strong> dell'elenco.</li>
                     <li>Quando arriva l'esito, il PDF della fattura viene allegato da solo.</li>
                 </ol>
                 <div class="g-status"><span class="g-badge green">Consegnata</span><span>il cliente l'ha ricevuta. Fatto.</span></div>
@@ -283,7 +283,7 @@
                     Una fattura consegnata <strong>non si modifica più</strong>. Per correggerla si emette una <strong>nota di credito</strong> collegata, che si invia allo stesso modo, e poi una fattura nuova.
                 </div>
                 <div class="g-callout g-note" style="margin-top:.6rem">
-                    Le fatture <strong>ricevute</strong> dalla P.IVA arrivano da A-Cube ogni ora e compaiono tra le fatture passive con emittente Giorgio Giotto, con il PDF allegato. Integrazioni e autofatture non si importano.
+                    Le fatture <strong>ricevute</strong> dalla P.IVA arrivano da Openapi appena lo SdI le consegna e compaiono tra le fatture passive con emittente Giorgio Giotto, con il PDF allegato. Integrazioni e autofatture non si importano.
                 </div>
             </div>
             <div class="g-callout g-warn">

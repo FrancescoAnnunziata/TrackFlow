@@ -74,11 +74,11 @@ class InvoiceInfolist
 
                 InvoiceExpensesDetail::section(),
 
-                // Invii allo SdI tramite A-Cube: stato dell'ultimo invio e motivo
+                // Invii allo SdI tramite Openapi: stato dell'ultimo invio e motivo
                 // di un eventuale scarto, che va corretto entro 5 giorni.
                 Section::make('Fattura elettronica (SdI)')
                     ->columns(2)
-                    ->visible(fn ($record): bool => $record->trasmissioni()->exists() || $record->emittente?->canale_invio === Emittente::CANALE_ACUBE)
+                    ->visible(fn ($record): bool => $record->trasmissioni()->exists() || $record->emittente?->canale_invio === Emittente::CANALE_OPENAPI)
                     ->components([
                         TextEntry::make('sdi_stato')
                             ->label('Esito')

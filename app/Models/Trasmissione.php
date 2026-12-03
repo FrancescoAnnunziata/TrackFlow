@@ -14,7 +14,7 @@ class Trasmissione extends Model
 {
     protected $table = 'trasmissioni';
 
-    /** Accettata da A-Cube, non ancora arrivata allo SdI. */
+    /** Accettata da Openapi, non ancora arrivata allo SdI. */
     public const STATO_IN_ATTESA = 'in_attesa';
 
     /** Arrivata allo SdI, in attesa della ricevuta. */
@@ -32,7 +32,7 @@ class Trasmissione extends Model
     /** Notifica di scarto (NS): la fattura non esiste, va corretta e reinviata. */
     public const STATO_SCARTATA = 'scartata';
 
-    /** Errore di A-Cube dopo i tentativi di invio. */
+    /** Errore di Openapi dopo i tentativi di invio. */
     public const STATO_ERRORE = 'errore';
 
     /** Stati dopo i quali non c'è più niente da controllare. */

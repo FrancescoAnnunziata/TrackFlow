@@ -5,6 +5,17 @@ comportamenti diversi, correzioni che si notano. Le più recenti in alto, una
 sezione per giorno di rilascio su `master`. Il dettaglio tecnico resta nei
 commit e nelle PR.
 
+## 2026-12-03
+
+### Fatturazione elettronica della P.IVA personale tramite Openapi
+- Dal 2027 le fatture di Giorgio Giotto partono da TrackFlow verso lo SdI
+  tramite **Openapi**, al posto di A-Cube, che non ha piani per una P.IVA
+  forfettaria con pochi documenti. Il pulsante «Invia allo SdI», la
+  numerazione e gli esiti funzionano come previsto.
+- Gli esiti SdI e le fatture ricevute arrivano a TrackFlow appena Openapi li
+  segnala, senza aspettare il controllo orario, che resta come verifica.
+- Nella pagina **Emittenti** il canale di invio si chiama ora «Openapi».
+
 ## 2026-12-02
 
 ### Le condizioni di fatturazione passano dal cliente al contratto

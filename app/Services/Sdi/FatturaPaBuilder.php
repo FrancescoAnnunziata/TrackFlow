@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Acube;
+namespace App\Services\Sdi;
 
 use App\Models\Client;
 use App\Models\Emittente;
@@ -8,8 +8,9 @@ use App\Models\Invoice;
 use App\Models\InvoiceItem;
 
 /**
- * Prepara la fattura nel formato FatturaPA in JSON che A-Cube si aspetta
- * (nomi dei campi in snake_case). Copre fattura (TD01) e nota di credito
+ * Prepara i dati della fattura nella struttura FatturaPA (nomi dei campi in
+ * snake_case, nell'ordine dello schema); FatturaPaXml li trasforma nell'XML
+ * che va allo SdI. Copre fattura (TD01) e nota di credito
  * (TD04), regime forfettario (RF19) e ordinario (RF01), clienti italiani,
  * privati ed esteri.
  *
@@ -36,15 +37,15 @@ class FatturaPaBuilder
         $emittente = $invoice->emittente;
         $client = $invoice->client;
         if ($emittente === null || $client === null) {
-            throw new AcubeException('La fattura non ha cliente o emittente.');
+            throw new SdiException('La fattura non ha cliente o emittente.');
         }
         if ($invoice->items->isEmpty()) {
-            throw new AcubeException('La fattura non ha righe: generale prima di inviarla.');
+            throw new SdiException('La fattura non ha righe: generale prima di inviarla.');
         }
 
         $mancanti = array_merge($this->mancantiEmittente($emittente), $this->mancantiCliente($client));
         if ($mancanti !== []) {
-            throw new AcubeException('Mancano dati per la fattura elettronica: '.implode(', ', $mancanti).'.');
+            throw new SdiException('Mancano dati per la fattura elettronica: '.implode(', ', $mancanti).'.');
         }
 
         $regime = $invoice->regime_fiscale ?: $emittente->regimeNel($invoice->issue_date->year);
@@ -97,8 +98,8 @@ class FatturaPaBuilder
             'divisa' => 'EUR',
             'data' => $invoice->issue_date->toDateString(),
             'numero' => $numero,
-            'dati_bollo' => $esente > (float) config('services.acube.soglia_bollo', 77.47)
-                ? ['bollo_virtuale' => 'SI', 'importo_bollo' => (string) config('services.acube.importo_bollo', '2.00')]
+            'dati_bollo' => $esente > (float) config('services.openapi_sdi.soglia_bollo', 77.47)
+                ? ['bollo_virtuale' => 'SI', 'importo_bollo' => (string) config('services.openapi_sdi.importo_bollo', '2.00')]
                 : null,
             'importo_totale_documento' => $this->importo($totaleDocumento),
             'causale' => $this->causale($invoice, $emittente, $regime),
@@ -165,7 +166,7 @@ class FatturaPaBuilder
             return [0.0, 'N2.1', 'Operazione non soggetta ai sensi dell\'art. 7-ter DPR 633/72'];
         }
 
-        throw new AcubeException('Fattura in regime ordinario con IVA a 0 verso un cliente italiano: non è possibile stabilire la natura dell\'operazione.');
+        throw new SdiException('Fattura in regime ordinario con IVA a 0 verso un cliente italiano: non è possibile stabilire la natura dell\'operazione.');
     }
 
     /**

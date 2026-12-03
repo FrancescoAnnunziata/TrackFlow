@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Ultimo numero assegnato da TrackFlow per emittente, anno e tipo di
- * documento (vedi App\Services\Acube\Numeratore).
+ * documento (vedi App\Services\Sdi\Numeratore).
  */
 class Numerazione extends Model
 {

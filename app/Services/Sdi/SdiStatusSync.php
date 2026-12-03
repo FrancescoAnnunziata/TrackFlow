@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Acube;
+namespace App\Services\Sdi;
 
 use App\Models\Invoice;
 use App\Models\NotificaSdi;
@@ -13,7 +13,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Aggiorna una trasmissione con lo stato di A-Cube e le ricevute dello SdI.
+ * Aggiorna una trasmissione con lo stato di Openapi e le ricevute dello SdI.
+ * Le ricevute arrivano soprattutto dal webhook (registra()), il controllo
+ * orario (sync()) le rilegge dall'API e fa da rete di sicurezza.
  *
  * - consegnata o non consegnata: la fattura è emessa; si scarica il PDF di
  *   cortesia se la fattura non ne ha uno;
@@ -21,13 +23,13 @@ use Illuminate\Support\Str;
  *   con lo stesso numero, da correggere e reinviare, e gli admin ricevono una
  *   mail con i motivi.
  */
-class AcubeStatusSync
+class SdiStatusSync
 {
     private const DISK = 'public';
 
     private const DIR = 'issued-invoice-pdfs';
 
-    public function __construct(private readonly AcubeClient $client) {}
+    public function __construct(private readonly OpenapiSdiClient $client) {}
 
     public function sync(Trasmissione $trasmissione): Trasmissione
     {
@@ -37,22 +39,56 @@ class AcubeStatusSync
 
         $dati = $this->client->invoice($trasmissione->id_esterno);
         foreach ($this->client->notifications($trasmissione->id_esterno) as $n) {
-            if (blank($n['uuid'] ?? null)) {
-                continue;
-            }
-            NotificaSdi::updateOrCreate(['id_esterno' => (string) $n['uuid']], [
-                'trasmissione_id' => $trasmissione->id,
-                'tipo' => strtoupper((string) ($n['type'] ?? '')),
-                'ricevuta_il' => filled($n['created_at'] ?? null) ? Carbon::parse($n['created_at']) : null,
-                'nome_file' => $n['file_name'] ?? null,
-                'contenuto' => is_array($n['message'] ?? null) ? $n['message'] : null,
-            ]);
+            $this->salvaNotifica($trasmissione, $n);
         }
 
+        return $this->aggiorna($trasmissione, $dati);
+    }
+
+    /**
+     * Ricevuta SdI arrivata dal webhook: si salva e si aggiorna lo stato
+     * rileggendo la fattura da Openapi.
+     *
+     * @param  array<string, mixed>  $notifica
+     */
+    public function registra(Trasmissione $trasmissione, array $notifica): Trasmissione
+    {
+        if ($trasmissione->isFinale()) {
+            return $trasmissione;
+        }
+
+        $this->salvaNotifica($trasmissione, $notifica);
+
+        return $this->aggiorna($trasmissione, $this->client->invoice((string) $trasmissione->id_esterno));
+    }
+
+    /**
+     * @param  array<string, mixed>  $n
+     */
+    private function salvaNotifica(Trasmissione $trasmissione, array $n): void
+    {
+        if (blank($n['uuid'] ?? null)) {
+            return;
+        }
+
+        NotificaSdi::updateOrCreate(['id_esterno' => (string) $n['uuid']], [
+            'trasmissione_id' => $trasmissione->id,
+            'tipo' => strtoupper((string) ($n['type'] ?? '')),
+            'ricevuta_il' => filled($n['created_at'] ?? null) ? Carbon::parse($n['created_at']) : null,
+            'nome_file' => $n['file_name'] ?? null,
+            'contenuto' => is_array($n['message'] ?? null) ? $n['message'] : null,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $dati
+     */
+    private function aggiorna(Trasmissione $trasmissione, array $dati): Trasmissione
+    {
         $precedente = $trasmissione->stato;
         $trasmissione->load('notifiche');
         $trasmissione->fill([
-            'marking' => $dati['marking'] ?? null,
+            'marking' => $dati['marking'] ?? $trasmissione->marking,
             'nome_file_sdi' => $dati['sdi_file_name'] ?? $trasmissione->nome_file_sdi,
             'stato' => $this->stato($trasmissione, (string) ($dati['marking'] ?? '')),
             'errore' => $this->errore($trasmissione, $dati),
@@ -71,11 +107,11 @@ class AcubeStatusSync
         $tipi = $t->notifiche->pluck('tipo')->all();
 
         return match (true) {
-            in_array('NS', $tipi, true) => Trasmissione::STATO_SCARTATA,
-            in_array('RC', $tipi, true) => Trasmissione::STATO_CONSEGNATA,
-            in_array('MC', $tipi, true) => Trasmissione::STATO_NON_CONSEGNATA,
+            in_array('NS', $tipi, true), $marking === 'rejected' => Trasmissione::STATO_SCARTATA,
+            in_array('RC', $tipi, true), $marking === 'delivered' => Trasmissione::STATO_CONSEGNATA,
+            in_array('MC', $tipi, true), $marking === 'not-delivered' => Trasmissione::STATO_NON_CONSEGNATA,
             $marking === 'invoice-error' => Trasmissione::STATO_ERRORE,
-            in_array($marking, ['sent', 'delivered', 'received'], true) => Trasmissione::STATO_INVIATA,
+            $marking === 'sent' => Trasmissione::STATO_INVIATA,
             default => Trasmissione::STATO_IN_ATTESA,
         };
     }
@@ -90,10 +126,10 @@ class AcubeStatusSync
             return implode("\n", $scarto->motivi()) ?: 'Scartata dallo SdI.';
         }
         if (($dati['marking'] ?? null) === 'quarantena') {
-            return 'A-Cube sta ritentando l\'invio allo SdI: '.(string) ($dati['notice'] ?? 'nessun dettaglio');
+            return 'Openapi sta ritentando l\'invio allo SdI: '.(string) ($dati['notice'] ?? 'nessun dettaglio');
         }
         if (($dati['marking'] ?? null) === 'invoice-error') {
-            return (string) ($dati['notice'] ?? 'A-Cube non è riuscito a consegnare la fattura allo SdI.');
+            return (string) ($dati['notice'] ?? 'Openapi non è riuscito a consegnare la fattura allo SdI.');
         }
 
         return null;

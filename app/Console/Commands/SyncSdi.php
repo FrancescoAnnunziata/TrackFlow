@@ -4,34 +4,36 @@ namespace App\Console\Commands;
 
 use App\Models\Emittente;
 use App\Models\Trasmissione;
-use App\Services\Acube\AcubeClient;
-use App\Services\Acube\AcubePassiveImporter;
-use App\Services\Acube\AcubeStatusSync;
+use App\Services\Sdi\OpenapiSdiClient;
+use App\Services\Sdi\SdiPassiveImporter;
+use App\Services\Sdi\SdiStatusSync;
 use Illuminate\Console\Command;
 use Throwable;
 
 /**
- * Giro periodico su A-Cube: aggiorna gli esiti SdI delle fatture inviate e
- * importa le fatture ricevute degli emittenti che usano A-Cube.
+ * Giro periodico su Openapi: aggiorna gli esiti SdI delle fatture inviate e
+ * importa le fatture ricevute degli emittenti che usano Openapi. Le stesse
+ * cose arrivano anche dal webhook: il giro recupera quello che il webhook
+ * avesse perso.
  */
-class SyncAcube extends Command
+class SyncSdi extends Command
 {
-    protected $signature = 'acube:sync
+    protected $signature = 'sdi:sync
         {--giorni=30 : Fatture ricevute degli ultimi N giorni da controllare}';
 
-    protected $description = 'Aggiorna gli esiti SdI e importa le fatture ricevute da A-Cube';
+    protected $description = 'Aggiorna gli esiti SdI e importa le fatture ricevute da Openapi';
 
-    public function handle(AcubeClient $client, AcubeStatusSync $sync, AcubePassiveImporter $importer): int
+    public function handle(OpenapiSdiClient $client, SdiStatusSync $sync, SdiPassiveImporter $importer): int
     {
         if (! $client->configured()) {
-            $this->warn('A-Cube non è configurato: niente da fare.');
+            $this->warn('Openapi non è configurato: niente da fare.');
 
             return self::SUCCESS;
         }
 
         $errori = 0;
         $aperte = Trasmissione::query()
-            ->where('canale', Emittente::CANALE_ACUBE)
+            ->where('canale', Emittente::CANALE_OPENAPI)
             ->whereNotIn('stato', Trasmissione::STATI_FINALI)
             ->with('invoice')
             ->get();
@@ -49,7 +51,7 @@ class SyncAcube extends Command
         }
 
         $dal = now()->subDays(max(1, (int) $this->option('giorni')));
-        foreach (Emittente::where('canale_invio', Emittente::CANALE_ACUBE)->get() as $emittente) {
+        foreach (Emittente::where('canale_invio', Emittente::CANALE_OPENAPI)->get() as $emittente) {
             try {
                 $esito = $importer->import($emittente, $dal);
                 $this->line(sprintf('%s: %d passive importate, %d già presenti.', $emittente->nome, $esito['importate'], $esito['gia_presenti']));

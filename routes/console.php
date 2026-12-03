@@ -2,7 +2,7 @@
 
 use App\Models\Emittente;
 use App\Models\FicCredential;
-use App\Services\Acube\AcubeClient;
+use App\Services\Sdi\OpenapiSdiClient;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -41,14 +41,16 @@ Schedule::command('fic:import-passive-invoices --pages=1 --create-suppliers')
 // rinnovi già passati, così il promemoria dell'anno successivo parte comunque.
 Schedule::command('abbonamenti:promemoria')->dailyAt('08:30')->timezone('Europe/Rome');
 
-// A-Cube (P.IVA personale): esiti SdI delle fatture inviate e fatture ricevute,
-// ogni ora. Uno scarto va corretto entro 5 giorni, quindi non può aspettare la
-// notte. Fermo dove A-Cube non è configurato o nessun emittente lo usa.
-Schedule::command('acube:sync')
+// Openapi (P.IVA personale): esiti SdI delle fatture inviate e fatture
+// ricevute, ogni ora. Arrivano anche dal webhook: questo giro recupera quello
+// che il webhook avesse perso. Uno scarto va corretto entro 5 giorni, quindi
+// non può aspettare la notte. Fermo dove Openapi non è configurato o nessun
+// emittente lo usa.
+Schedule::command('sdi:sync')
     ->hourly()
     ->timezone('Europe/Rome')
-    ->when(fn (): bool => app(AcubeClient::class)->configured()
-        && Emittente::where('canale_invio', Emittente::CANALE_ACUBE)->exists())
+    ->when(fn (): bool => app(OpenapiSdiClient::class)->configured()
+        && Emittente::where('canale_invio', Emittente::CANALE_OPENAPI)->exists())
     ->withoutOverlapping();
 
 // Controllo fatture dei contratti: a mezzanotte dell'ultimo giorno del mese,

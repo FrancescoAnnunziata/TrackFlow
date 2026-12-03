@@ -9,7 +9,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Lo SdI ha scartato una fattura, o A-Cube non è riuscito a consegnargliela.
+ * Lo SdI ha scartato una fattura, o Openapi non è riuscito a consegnargliela.
  * Per il fisco la fattura non esiste: va corretta e reinviata con lo stesso
  * numero entro cinque giorni dallo scarto.
  */

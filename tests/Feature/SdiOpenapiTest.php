@@ -9,12 +9,13 @@ use App\Models\PassiveInvoice;
 use App\Models\Trasmissione;
 use App\Models\User;
 use App\Notifications\FatturaSdiRespintaNotification;
-use App\Services\Acube\AcubeException;
-use App\Services\Acube\AcubePassiveImporter;
-use App\Services\Acube\AcubeSender;
-use App\Services\Acube\AcubeStatusSync;
-use App\Services\Acube\FatturaPaBuilder;
-use App\Services\Acube\Numeratore;
+use App\Services\Sdi\FatturaPaBuilder;
+use App\Services\Sdi\FatturaPaXml;
+use App\Services\Sdi\Numeratore;
+use App\Services\Sdi\SdiException;
+use App\Services\Sdi\SdiPassiveImporter;
+use App\Services\Sdi\SdiSender;
+use App\Services\Sdi\SdiStatusSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,16 +26,18 @@ use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
-const API = 'https://api-sandbox.acubeapi.com';
+const API = 'https://test.sdi.openapi.it';
+
+const SEGRETO = 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
 
 beforeEach(function () {
-    config()->set('services.acube', array_merge(config('services.acube'), [
-        'env' => 'sandbox', 'email' => 'prova@example.com', 'password' => 'segreta',
+    config()->set('services.openapi_sdi', array_merge(config('services.openapi_sdi'), [
+        'env' => 'sandbox', 'token' => 'token-di-prova', 'webhook_secret' => SEGRETO,
     ]));
     Storage::fake('public');
 
     emittentePiva()->update([
-        'canale_invio' => Emittente::CANALE_ACUBE,
+        'canale_invio' => Emittente::CANALE_OPENAPI,
         'partita_iva' => '01234567897',
         'codice_fiscale' => 'RSSMRA80A01F205X',
         'nome' => 'Mario Rossi',
@@ -74,13 +77,17 @@ function bozzaPiva(?Client $client = null, float $netto = 1000, array $extra = [
     return $invoice->fresh(['items', 'client', 'emittente']);
 }
 
-function fakeAcube(array $extra = []): void
+function fakeOpenapi(array $extra = []): void
 {
     Http::fake($extra + [
-        'common-sandbox.api.acubeapi.com/login' => Http::response(['token' => 'jwt-di-prova']),
-        API.'/invoices/validate' => Http::response([], 200),
-        API.'/invoices' => Http::response(['uuid' => 'uuid-1'], 202),
+        API.'/invoices' => Http::response(['data' => ['uuid' => 'uuid-1'], 'success' => true, 'message' => 'Created 1 invoice', 'error' => null]),
     ]);
+}
+
+/** Risposta di GET /invoices/{uuid}. */
+function statoOpenapi(string $marking): array
+{
+    return ['data' => ['uuid' => 'uuid-1', 'marking' => $marking, 'sdi_file_name' => 'IT01234567897_00001.xml', 'payload' => '{}'], 'success' => true];
 }
 
 it('prepara una fattura forfettaria con natura N2.2, dicitura e bollo sopra 77,47 €', function () {
@@ -146,7 +153,7 @@ it('dice quali dati mancano invece di inviare una fattura incompleta', function 
     $senzaDati = clientePiva(['vat_number' => null, 'address_street' => null]);
 
     expect(fn () => app(FatturaPaBuilder::class)->build(bozzaPiva($senzaDati), '1/2027'))
-        ->toThrow(AcubeException::class, 'P.IVA o codice fiscale del cliente, indirizzo del cliente');
+        ->toThrow(SdiException::class, 'P.IVA o codice fiscale del cliente, indirizzo del cliente');
 });
 
 it('numera dopo l\'ultimo numero esistente, con serie separate per fatture e note di credito', function () {
@@ -164,63 +171,98 @@ it('numera dopo l\'ultimo numero esistente, con serie separate per fatture e not
     expect($numeri)->toBe(['6/2027', '7/2027', 'NC/1/2027', '1/2028']);
 });
 
-it('invia la fattura assegnando il numero e registrando la trasmissione', function () {
-    fakeAcube();
+it('trasforma la fattura nell\'XML FatturaPA con gli elementi dello schema', function () {
+    $xml = app(FatturaPaXml::class)->xml(app(FatturaPaBuilder::class)->build(bozzaPiva(), '1/2027'), 'abc-T1');
+    $doc = new DOMDocument;
+    $doc->loadXML($xml);
+    $x = new DOMXPath($doc);
+    $x->registerNamespace('p', FatturaPaXml::NAMESPACE_FATTURA);
+    $v = fn (string $path): string => (string) $x->evaluate("string(/p:FatturaElettronica/{$path})");
+
+    expect($doc->documentElement->getAttribute('versione'))->toBe('FPR12')
+        ->and($v('FatturaElettronicaHeader/DatiTrasmissione/IdTrasmittente/IdCodice'))->toBe('01234567897')
+        ->and($v('FatturaElettronicaHeader/DatiTrasmissione/ProgressivoInvio'))->toBe('abcT1')
+        ->and($v('FatturaElettronicaHeader/DatiTrasmissione/CodiceDestinatario'))->toBe('ABC1234')
+        ->and($v('FatturaElettronicaHeader/CedentePrestatore/DatiAnagrafici/IdFiscaleIVA/IdCodice'))->toBe('01234567897')
+        ->and($v('FatturaElettronicaHeader/CedentePrestatore/DatiAnagrafici/RegimeFiscale'))->toBe('RF19')
+        ->and($v('FatturaElettronicaHeader/CedentePrestatore/Sede/CAP'))->toBe('20100')
+        ->and($v('FatturaElettronicaBody/DatiGenerali/DatiGeneraliDocumento/Numero'))->toBe('1/2027')
+        ->and($v('FatturaElettronicaBody/DatiGenerali/DatiGeneraliDocumento/DatiBollo/BolloVirtuale'))->toBe('SI')
+        ->and($v('FatturaElettronicaBody/DatiBeniServizi/DettaglioLinee/AliquotaIVA'))->toBe('0.00')
+        ->and($v('FatturaElettronicaBody/DatiBeniServizi/DettaglioLinee/Natura'))->toBe('N2.2')
+        ->and($v('FatturaElettronicaBody/DatiPagamento/DettaglioPagamento/IBAN'))->toBe('IT60X0542811101000000123456');
+
+    // L'ordine dei blocchi è quello dello schema.
+    $header = array_map(fn ($n) => $n->nodeName, iterator_to_array($x->query('/p:FatturaElettronica/FatturaElettronicaHeader/DatiTrasmissione/*')));
+    expect($header)->toBe(['IdTrasmittente', 'ProgressivoInvio', 'FormatoTrasmissione', 'CodiceDestinatario']);
+});
+
+it('ripete gli elementi delle liste: una DettaglioLinee per riga', function () {
+    $invoice = bozzaPiva();
+    InvoiceItem::create(['invoice_id' => $invoice->id, 'name' => 'Seconda riga', 'qty' => 2, 'net_price' => 50, 'vat_kind' => InvoiceItem::VAT_STANDARD]);
+    $xml = app(FatturaPaXml::class)->xml(app(FatturaPaBuilder::class)->build($invoice->fresh(['items', 'client', 'emittente']), '1/2027'), '1');
+
+    expect(substr_count($xml, '<DettaglioLinee>'))->toBe(2)
+        ->and(substr_count($xml, '<DatiRiepilogo>'))->toBe(1);
+});
+
+it('invia la fattura in XML assegnando il numero e registrando la trasmissione', function () {
+    fakeOpenapi();
     $invoice = bozzaPiva();
 
-    $t = app(AcubeSender::class)->send($invoice);
+    $t = app(SdiSender::class)->send($invoice);
 
     expect($invoice->fresh()->number)->toBe('1/2027')
         ->and($invoice->fresh()->status)->toBe('sent')
-        ->and($invoice->fresh()->canale)->toBe(Emittente::CANALE_ACUBE)
+        ->and($invoice->fresh()->canale)->toBe(Emittente::CANALE_OPENAPI)
         ->and($t->stato)->toBe(Trasmissione::STATO_IN_ATTESA)
         ->and($t->id_esterno)->toBe('uuid-1');
     Http::assertSent(fn (Request $r) => $r->url() === API.'/invoices'
-        && $r['fattura_elettronica_body'][0]['dati_generali']['dati_generali_documento']['numero'] === '1/2027'
-        && $r->hasHeader('Authorization', 'Bearer jwt-di-prova'));
+        && $r->hasHeader('Content-Type', 'application/xml')
+        && $r->hasHeader('Authorization', 'Bearer token-di-prova')
+        && str_contains($r->body(), '<Numero>1/2027</Numero>'));
 });
 
-it('non consuma il numero se A-Cube rifiuta la fattura', function () {
-    $fase = 'validazione';
+it('non consuma il numero se Openapi rifiuta la fattura', function () {
+    $rifiuta = true;
     Http::fake([
-        'common-sandbox.api.acubeapi.com/login' => Http::response(['token' => 'jwt-di-prova']),
-        API.'/invoices/validate' => function () use (&$fase) {
-            return $fase === 'validazione'
-                ? Http::response(['violations' => [['propertyPath' => 'cessionario', 'message' => 'dato non valido']]], 400)
-                : Http::response([], 200);
-        },
-        API.'/invoices' => function () use (&$fase) {
-            return $fase === 'invio' ? Http::response(['detail' => 'errore interno'], 500) : Http::response(['uuid' => 'uuid-1'], 202);
+        API.'/invoices' => function () use (&$rifiuta) {
+            return $rifiuta
+                ? Http::response(['success' => false, 'message' => 'Parsing error: malformed XML', 'error' => '802', 'data' => null], 422)
+                : Http::response(['data' => ['uuid' => 'uuid-1'], 'success' => true]);
         },
     ]);
     $invoice = bozzaPiva();
 
-    expect(fn () => app(AcubeSender::class)->send($invoice))->toThrow(AcubeException::class, 'cessionario: dato non valido');
+    expect(fn () => app(SdiSender::class)->send($invoice))->toThrow(SdiException::class, 'malformed XML (codice 802)');
     expect($invoice->fresh()->number)->toBeNull()
         ->and($invoice->fresh()->status)->toBe('draft')
         ->and(Trasmissione::count())->toBe(0);
 
-    // Anche un errore all'invio vero annulla il numero.
-    $fase = 'invio';
-    expect(fn () => app(AcubeSender::class)->send($invoice->fresh()))->toThrow(AcubeException::class, 'errore interno');
-    expect($invoice->fresh()->number)->toBeNull();
-
-    $fase = 'ok';
-    app(AcubeSender::class)->send($invoice->fresh());
+    $rifiuta = false;
+    app(SdiSender::class)->send($invoice->fresh());
     expect($invoice->fresh()->number)->toBe('1/2027');
 });
 
+it('in produzione non invia se Openapi è ancora sulla sandbox', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(app(SdiSender::class)->impedimento(bozzaPiva()))->toContain('OPENAPI_SDI_ENV=production');
+
+    config()->set('services.openapi_sdi.env', 'production');
+    expect(app(SdiSender::class)->impedimento(bozzaPiva()))->toBeNull();
+});
+
 it('segna consegnata la fattura alla ricevuta RC e ne salva il PDF', function () {
-    fakeAcube([
-        API.'/invoices/uuid-1/notifications' => Http::response([['uuid' => 'n-1', 'type' => 'RC', 'created_at' => '2027-01-15T10:00:00+00:00', 'file_name' => 'rc.xml', 'message' => []]]),
-        API.'/invoices/uuid-1' => fn (Request $r) => $r->hasHeader('Accept', 'application/pdf')
-            ? Http::response('%PDF-1.4 prova', 200, ['Content-Type' => 'application/pdf'])
-            : Http::response(['uuid' => 'uuid-1', 'marking' => 'delivered', 'sdi_file_name' => 'IT01234567897_00001.xml']),
+    fakeOpenapi([
+        API.'/invoices_notifications/uuid-1' => Http::response(['data' => [['uuid' => 'n-1', 'type' => 'RC', 'created_at' => '2027-01-15T10:00:00+00:00', 'file_name' => 'rc.xml', 'message' => []]], 'success' => true]),
+        API.'/invoices_download/uuid-1' => Http::response('%PDF-1.4 prova', 200, ['Content-Type' => 'application/pdf']),
+        API.'/invoices/uuid-1' => Http::response(statoOpenapi('delivered')),
     ]);
     $invoice = bozzaPiva();
-    $t = app(AcubeSender::class)->send($invoice);
+    $t = app(SdiSender::class)->send($invoice);
 
-    app(AcubeStatusSync::class)->sync($t);
+    app(SdiStatusSync::class)->sync($t);
 
     expect($t->fresh()->stato)->toBe(Trasmissione::STATO_CONSEGNATA)
         ->and($t->fresh()->nome_file_sdi)->toBe('IT01234567897_00001.xml')
@@ -232,17 +274,17 @@ it('riporta in bozza la fattura scartata, avvisa gli admin e la reinvia con lo s
     Notification::fake();
     User::factory()->admin()->create();
     $uuid = 'uuid-1';
-    fakeAcube([
+    fakeOpenapi([
         API.'/invoices' => function () use (&$uuid) {
-            return Http::response(['uuid' => $uuid], 202);
+            return Http::response(['data' => ['uuid' => $uuid], 'success' => true]);
         },
-        API.'/invoices/uuid-1/notifications' => Http::response([['uuid' => 'n-2', 'type' => 'NS', 'created_at' => '2027-01-15T10:00:00+00:00', 'message' => ['lista_errori' => ['Errore' => ['Codice' => '00305', 'Descrizione' => 'IdFiscaleIVA del CessionarioCommittente non valido']]]]]),
-        API.'/invoices/uuid-1' => Http::response(['uuid' => 'uuid-1', 'marking' => 'rejected']),
+        API.'/invoices_notifications/uuid-1' => Http::response(['data' => [['uuid' => 'n-2', 'type' => 'NS', 'created_at' => '2027-01-15T10:00:00+00:00', 'message' => ['lista_errori' => ['Errore' => ['Codice' => '00305', 'Descrizione' => 'IdFiscaleIVA del CessionarioCommittente non valido']]]]], 'success' => true]),
+        API.'/invoices/uuid-1' => Http::response(statoOpenapi('rejected')),
     ]);
     $invoice = bozzaPiva();
-    $t = app(AcubeSender::class)->send($invoice);
+    $t = app(SdiSender::class)->send($invoice);
 
-    app(AcubeStatusSync::class)->sync($t);
+    app(SdiStatusSync::class)->sync($t);
 
     expect($t->fresh()->stato)->toBe(Trasmissione::STATO_SCARTATA)
         ->and($t->fresh()->errore)->toContain('00305')
@@ -257,45 +299,78 @@ it('riporta in bozza la fattura scartata, avvisa gli admin e la reinvia con lo s
         ->assertActionVisible('sendToSdi');
 
     $uuid = 'uuid-2';
-    $nuova = app(AcubeSender::class)->send($invoice->fresh());
+    $nuova = app(SdiSender::class)->send($invoice->fresh());
 
     expect($nuova->id_esterno)->toBe('uuid-2')
         ->and($invoice->fresh()->number)->toBe('1/2027')
         ->and($invoice->fresh()->trasmissioni()->count())->toBe(2);
 });
 
-it('non invia una fattura già trasmessa o di un emittente senza A-Cube', function () {
-    fakeAcube();
+it('registra la ricevuta che arriva dal webhook', function () {
+    fakeOpenapi([
+        API.'/invoices_download/uuid-1' => Http::response('%PDF-1.4 prova', 200, ['Content-Type' => 'application/pdf']),
+        // In sandbox la ricevuta simulata arriva solo dal webhook: l'API la ignora.
+        API.'/invoices/uuid-1' => Http::response(statoOpenapi('sent')),
+    ]);
     $invoice = bozzaPiva();
-    app(AcubeSender::class)->send($invoice);
+    $t = app(SdiSender::class)->send($invoice);
 
-    $invoice->forceFill(['status' => 'draft'])->save();
-    expect(app(AcubeSender::class)->impedimento($invoice->fresh()))->toBe('La fattura è già stata inviata allo SdI.');
+    $this->postJson('/api/webhooks/openapi-sdi/'.SEGRETO, ['event' => 'customer-notification', 'data' => ['notification' => [
+        'uuid' => 'n-9', 'invoice_uuid' => 'uuid-1', 'created_at' => '2027-01-15T10:00:00+00:00', 'type' => 'RC',
+        'message' => ['identificativo_sdi' => '111'], 'file_name' => 'rc.xml',
+    ]]])->assertOk();
 
-    $g8 = Client::create(['name' => 'Cliente G8', 'emittente_id' => emittenteSocieta()->id]);
-    expect(app(AcubeSender::class)->impedimento(bozzaPiva($g8)))->toBe('L\'emittente di questa fattura non invia con A-Cube.');
+    expect($t->fresh()->stato)->toBe(Trasmissione::STATO_CONSEGNATA)
+        ->and($t->fresh()->notifiche()->count())->toBe(1)
+        ->and($invoice->fresh()->attachment)->not->toBeNull();
 });
 
-it('importa le fatture ricevute sulla P.IVA, senza doppioni e saltando le integrazioni', function () {
-    $payload = fn (string $tipo, string $numero) => json_encode(['fattura_elettronica_header' => [
+it('rifiuta il webhook senza il segreto giusto', function () {
+    fakeOpenapi();
+    $t = app(SdiSender::class)->send(bozzaPiva());
+
+    $this->postJson('/api/webhooks/openapi-sdi/sbagliato', ['event' => 'customer-notification', 'data' => ['notification' => ['uuid' => 'n-1', 'invoice_uuid' => 'uuid-1', 'type' => 'NS']]])
+        ->assertNotFound();
+
+    config()->set('services.openapi_sdi.webhook_secret', null);
+    $this->postJson('/api/webhooks/openapi-sdi/', [])->assertNotFound();
+
+    expect($t->fresh()->notifiche()->count())->toBe(0);
+});
+
+it('non invia una fattura già trasmessa o di un emittente senza Openapi', function () {
+    fakeOpenapi();
+    $invoice = bozzaPiva();
+    app(SdiSender::class)->send($invoice);
+
+    $invoice->forceFill(['status' => 'draft'])->save();
+    expect(app(SdiSender::class)->impedimento($invoice->fresh()))->toBe('La fattura è già stata inviata allo SdI.');
+
+    $g8 = Client::create(['name' => 'Cliente G8', 'emittente_id' => emittenteSocieta()->id]);
+    expect(app(SdiSender::class)->impedimento(bozzaPiva($g8)))->toBe('L\'emittente di questa fattura non invia con Openapi.');
+});
+
+/** Fattura ricevuta come la restituisce GET /invoices. */
+function passivaOpenapi(string $uuid, string $tipo, string $numero): array
+{
+    return ['uuid' => $uuid, 'type' => 1, 'recipient' => ['business_vat_number_code' => '01234567897'], 'payload' => json_encode(['fattura_elettronica_header' => [
         'cedente_prestatore' => ['dati_anagrafici' => ['id_fiscale_iva' => ['id_paese' => 'IT', 'id_codice' => '11111111115'], 'anagrafica' => ['denominazione' => 'Fornitore Prova S.r.l.']], 'sede' => ['indirizzo' => 'Via Fornitori 3', 'cap' => '20100', 'comune' => 'Milano', 'provincia' => 'MI', 'nazione' => 'IT']],
     ], 'fattura_elettronica_body' => [[
         'dati_generali' => ['dati_generali_documento' => ['tipo_documento' => $tipo, 'divisa' => 'EUR', 'data' => '2027-01-10', 'numero' => $numero, 'importo_totale_documento' => '122.00']],
         'dati_beni_servizi' => ['dati_riepilogo' => [['aliquota_iva' => '22.00', 'imponibile_importo' => '100.00', 'imposta' => '22.00']]],
-    ]]]);
+    ]]])];
+}
+
+it('importa le fatture ricevute sulla P.IVA, senza doppioni e saltando le integrazioni', function () {
     Http::fake([
-        'common-sandbox.api.acubeapi.com/login' => Http::response(['token' => 't']),
-        API.'/invoices?*' => Http::response(['hydra:member' => [
-            ['uuid' => 'p-1', 'type' => 1, 'payload' => $payload('TD01', 'F-1')],
-            ['uuid' => 'p-2', 'type' => 1, 'payload' => $payload('TD17', 'AUT-1')],
-        ]]),
-        API.'/invoices/p-1' => Http::response('%PDF', 200, ['Content-Type' => 'application/pdf']),
+        API.'/invoices?*' => Http::response(['data' => [passivaOpenapi('p-1', 'TD01', 'F-1'), passivaOpenapi('p-2', 'TD17', 'AUT-1')], 'page' => 1, 'hasMore' => false, 'success' => true]),
+        API.'/invoices_download/p-1' => Http::response('%PDF', 200, ['Content-Type' => 'application/pdf']),
     ]);
 
-    $prima = app(AcubePassiveImporter::class)->import(emittentePiva(), now()->subDays(30));
-    $seconda = app(AcubePassiveImporter::class)->import(emittentePiva(), now()->subDays(30));
+    $prima = app(SdiPassiveImporter::class)->import(emittentePiva(), now()->subDays(30));
+    $seconda = app(SdiPassiveImporter::class)->import(emittentePiva(), now()->subDays(30));
 
-    $p = PassiveInvoice::where('acube_uuid', 'p-1')->sole();
+    $p = PassiveInvoice::where('sdi_uuid', 'p-1')->sole();
     expect($prima['importate'])->toBe(1)
         ->and($prima['saltate'])->toHaveCount(1)
         ->and($seconda['importate'])->toBe(0)
@@ -304,10 +379,36 @@ it('importa le fatture ricevute sulla P.IVA, senza doppioni e saltando le integr
         ->and($p->supplier->name)->toBe('Fornitore Prova S.r.l.')
         ->and((float) $p->amount_gross)->toBe(122.0)
         ->and($p->attachment)->not->toBeNull();
-    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'type=1') && str_contains($r->url(), 'recipient.business_vat_number_code=01234567897'));
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), 'type=1') && str_contains($r->url(), 'recipient=01234567897'));
 });
 
-it('mostra «Invia allo SdI» solo sulle bozze degli emittenti con A-Cube', function () {
+it('importa la fattura ricevuta segnalata dal webhook', function () {
+    Http::fake([
+        API.'/invoices/p-7' => Http::response(['data' => passivaOpenapi('p-7', 'TD01', 'F-7'), 'success' => true]),
+        API.'/invoices_download/p-7' => Http::response('%PDF', 200, ['Content-Type' => 'application/pdf']),
+    ]);
+
+    $chiama = fn () => $this->postJson('/api/webhooks/openapi-sdi/'.SEGRETO, ['event' => 'supplier-invoice', 'data' => ['invoice' => ['uuid' => 'p-7']]])->assertOk();
+    $chiama();
+    $chiama();
+
+    expect(PassiveInvoice::where('sdi_uuid', 'p-7')->count())->toBe(1)
+        ->and(PassiveInvoice::where('sdi_uuid', 'p-7')->sole()->number)->toBe('F-7');
+});
+
+it('registra il webhook su Openapi per gli emittenti che lo usano', function () {
+    config()->set('app.url', 'https://trackflow.example');
+    Http::fake([API.'/api_configurations' => Http::response(['data' => [], 'success' => true])]);
+
+    $this->artisan('sdi:callback')->assertSuccessful();
+
+    Http::assertSent(fn (Request $r) => $r->url() === API.'/api_configurations'
+        && $r['fiscal_id'] === '01234567897'
+        && $r['callbacks'][0]['url'] === 'https://trackflow.example/api/webhooks/openapi-sdi/'.SEGRETO
+        && collect($r['callbacks'])->pluck('event')->contains('supplier-invoice'));
+});
+
+it('mostra «Invia allo SdI» solo sulle bozze degli emittenti con Openapi', function () {
     $this->actingAs(User::factory()->admin()->create());
     $piva = bozzaPiva();
     $g8 = bozzaPiva(Client::create(['name' => 'Cliente G8', 'emittente_id' => emittenteSocieta()->id]));

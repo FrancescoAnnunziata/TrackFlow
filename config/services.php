@@ -62,20 +62,17 @@ return [
         'ei_payment_method' => env('FIC_EI_PAYMENT_METHOD', 'MP05'),
     ],
 
-    // A-Cube (API Italia): fatturazione elettronica della P.IVA personale. Le
-    // credenziali sono quelle dell'account A-Cube; il token dura 24 ore e si
-    // tiene in cache.
-    'acube' => [
-        'env' => env('ACUBE_ENV', 'sandbox'),
-        'email' => env('ACUBE_EMAIL'),
-        'password' => env('ACUBE_PASSWORD'),
-        'login_url' => [
-            'sandbox' => 'https://common-sandbox.api.acubeapi.com/login',
-            'production' => 'https://common.api.acubeapi.com/login',
-        ],
+    // Openapi (API SDI): fatturazione elettronica della P.IVA personale.
+    // Autenticazione con un token Bearer creato dalla console Openapi, diverso
+    // per sandbox e produzione. Il webhook riceve esiti SdI e fatture passive
+    // all'indirizzo /api/webhooks/openapi-sdi/{segreto}.
+    'openapi_sdi' => [
+        'env' => env('OPENAPI_SDI_ENV', 'sandbox'),
+        'token' => env('OPENAPI_SDI_TOKEN'),
+        'webhook_secret' => env('OPENAPI_SDI_WEBHOOK_SECRET'),
         'base_url' => [
-            'sandbox' => 'https://api-sandbox.acubeapi.com',
-            'production' => 'https://api.acubeapi.com',
+            'sandbox' => 'https://test.sdi.openapi.it',
+            'production' => 'https://sdi.openapi.it',
         ],
         // Sopra questa soglia di importi esenti o fuori campo IVA si applica
         // il bollo virtuale da 2 € (art. 6 DM 17/06/2014).

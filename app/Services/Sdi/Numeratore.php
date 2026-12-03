@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Acube;
+namespace App\Services\Sdi;
 
 use App\Models\Emittente;
 use App\Models\Invoice;
@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Assegna il numero progressivo delle fatture che partono da TrackFlow verso
- * A-Cube: «12/2027» per le fatture, «NC/3/2027» per le note di credito, come
+ * lo SdI: «12/2027» per le fatture, «NC/3/2027» per le note di credito, come
  * su Fiscozen. Una serie per emittente, anno e tipo di documento, che riparte
  * da 1 ogni anno.
  *
@@ -22,7 +22,7 @@ class Numeratore
     public function assegna(Emittente $emittente, string $tipo, int $anno): string
     {
         if (DB::transactionLevel() === 0) {
-            throw new AcubeException('Il numero va assegnato dentro una transazione.');
+            throw new SdiException('Il numero va assegnato dentro una transazione.');
         }
 
         $serie = Numerazione::query()

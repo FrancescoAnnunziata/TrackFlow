@@ -21,7 +21,7 @@ class Emittente extends Model
 
     public const CANALE_FISCOZEN = 'fiscozen';
 
-    public const CANALE_ACUBE = 'acube';
+    public const CANALE_OPENAPI = 'openapi';
 
     /** Fattura emessa fuori da TrackFlow e registrata a mano. */
     public const CANALE_MANUALE = 'manuale';
@@ -70,7 +70,7 @@ class Emittente extends Model
     {
         return [
             self::CANALE_FIC => 'Fatture in Cloud',
-            self::CANALE_ACUBE => 'A-Cube',
+            self::CANALE_OPENAPI => 'Openapi',
             self::CANALE_FISCOZEN => 'Fiscozen',
             self::CANALE_MANUALE => 'A mano, fuori da TrackFlow',
         ];
