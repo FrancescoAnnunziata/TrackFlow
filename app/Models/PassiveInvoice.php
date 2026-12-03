@@ -23,7 +23,7 @@ class PassiveInvoice extends Model
 
     protected $fillable = [
         'emittente_id',
-        'acube_uuid',
+        'sdi_uuid',
         'supplier_id',
         'fic_document_id',
         'fic_document_token',

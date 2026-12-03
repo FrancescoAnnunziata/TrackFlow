@@ -9,11 +9,11 @@ use App\Models\Emittente;
 use App\Models\FicCredential;
 use App\Models\Invoice;
 use App\Models\Trasmissione;
-use App\Services\Acube\AcubeException;
-use App\Services\Acube\AcubeSender;
-use App\Services\Acube\AcubeStatusSync;
 use App\Services\Fic\FicClient;
 use App\Services\Fic\FicException;
+use App\Services\Sdi\SdiException;
+use App\Services\Sdi\SdiSender;
+use App\Services\Sdi\SdiStatusSync;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
@@ -63,7 +63,7 @@ class ViewInvoice extends ViewRecord
     }
 
     /**
-     * Invia allo SdI tramite A-Cube (emittenti con canale A-Cube, oggi la P.IVA
+     * Invia allo SdI tramite Openapi (emittenti con canale Openapi, oggi la P.IVA
      * personale). Il numero lo assegna TrackFlow al momento dell'invio.
      */
     private function sendToSdiAction(): Action
@@ -72,7 +72,7 @@ class ViewInvoice extends ViewRecord
             ->label(fn (Invoice $record): string => $record->ultimaTrasmissione?->stato === Trasmissione::STATO_SCARTATA ? 'Reinvia allo SdI' : 'Invia allo SdI')
             ->icon(Heroicon::OutlinedPaperAirplane)
             ->color('primary')
-            ->visible(fn (Invoice $record): bool => $record->emittente?->canale_invio === Emittente::CANALE_ACUBE && $record->status === 'draft')
+            ->visible(fn (Invoice $record): bool => $record->emittente?->canale_invio === Emittente::CANALE_OPENAPI && $record->status === 'draft')
             ->requiresConfirmation()
             ->modalHeading('Invio allo SdI')
             ->modalDescription(fn (Invoice $record): string => ($record->number
@@ -82,8 +82,8 @@ class ViewInvoice extends ViewRecord
             ->modalSubmitActionLabel('Invia')
             ->action(function (Invoice $record): void {
                 try {
-                    $t = app(AcubeSender::class)->send($record);
-                } catch (AcubeException $e) {
+                    $t = app(SdiSender::class)->send($record);
+                } catch (SdiException $e) {
                     Notification::make()->danger()->title('Invio non riuscito')->body($e->getMessage())->persistent()->send();
 
                     return;
@@ -92,7 +92,7 @@ class ViewInvoice extends ViewRecord
                 Notification::make()
                     ->success()
                     ->title("Fattura {$record->number} inviata")
-                    ->body('A-Cube la trasmette allo SdI. L\'esito arriva in genere entro qualche minuto e TrackFlow lo controlla ogni ora; puoi aggiornarlo anche dal pulsante «Aggiorna esito SdI».')
+                    ->body('Openapi la trasmette allo SdI. L\'esito arriva in genere entro qualche minuto e TrackFlow lo registra da solo; puoi aggiornarlo anche dal pulsante «Aggiorna esito SdI».')
                     ->send();
             });
     }
@@ -106,8 +106,8 @@ class ViewInvoice extends ViewRecord
             ->visible(fn (Invoice $record): bool => $record->ultimaTrasmissione !== null && ! $record->ultimaTrasmissione->isFinale())
             ->action(function (Invoice $record): void {
                 try {
-                    $t = app(AcubeStatusSync::class)->sync($record->ultimaTrasmissione);
-                } catch (AcubeException $e) {
+                    $t = app(SdiStatusSync::class)->sync($record->ultimaTrasmissione);
+                } catch (SdiException $e) {
                     Notification::make()->danger()->title('Aggiornamento non riuscito')->body($e->getMessage())->send();
 
                     return;

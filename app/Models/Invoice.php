@@ -115,7 +115,7 @@ class Invoice extends Model
     }
 
     /**
-     * Invii allo SdI (oggi solo tramite A-Cube).
+     * Invii allo SdI (oggi solo tramite Openapi).
      */
     public function trasmissioni(): HasMany
     {

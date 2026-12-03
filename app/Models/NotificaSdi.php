@@ -47,7 +47,7 @@ class NotificaSdi extends Model
             if (! is_array($nodo)) {
                 return;
             }
-            // Lo SdI scrive «Codice»/«Descrizione», A-Cube a volte in minuscolo.
+            // Lo SdI scrive «Codice»/«Descrizione», a volte arrivano in minuscolo.
             $chiavi = array_change_key_case($nodo, CASE_LOWER);
             if (isset($chiavi['descrizione']) && is_string($chiavi['descrizione'])) {
                 $motivi[] = trim(($chiavi['codice'] ?? '').' '.$chiavi['descrizione']);

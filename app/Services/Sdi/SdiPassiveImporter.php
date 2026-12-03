@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Acube;
+namespace App\Services\Sdi;
 
 use App\Models\Emittente;
 use App\Models\PassiveInvoice;
@@ -11,14 +11,16 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Importa in TrackFlow le fatture ricevute dagli emittenti che usano A-Cube
- * (oggi la P.IVA personale), come si fa da Fatture in Cloud per G8 Labs.
+ * Importa in TrackFlow le fatture ricevute dagli emittenti che usano Openapi
+ * (dal 2027 la P.IVA personale), come si fa da Fatture in Cloud per G8 Labs.
+ * Le fatture arrivano dal webhook una alla volta (importUuid) e dal controllo
+ * orario, che rilegge quelle degli ultimi giorni (import).
  *
  * Si importano fatture (TD01, TD02, TD06, TD24, TD25) e note di credito (TD04).
  * Integrazioni e autofatture (TD16-TD19, TD20...) non sono acquisti da pagare:
  * si saltano e si contano, così chi legge il riepilogo sa che esistono.
  */
-class AcubePassiveImporter
+class SdiPassiveImporter
 {
     private const FATTURE = ['TD01', 'TD02', 'TD06', 'TD24', 'TD25', 'TD26', 'TD27'];
 
@@ -26,7 +28,7 @@ class AcubePassiveImporter
 
     private const DIR = 'passive-invoices';
 
-    public function __construct(private readonly AcubeClient $client) {}
+    public function __construct(private readonly OpenapiSdiClient $client) {}
 
     /**
      * @return array{importate: int, gia_presenti: int, saltate: array<int, string>}
@@ -36,17 +38,17 @@ class AcubePassiveImporter
         $esito = ['importate' => 0, 'gia_presenti' => 0, 'saltate' => []];
         $piva = preg_replace('/^IT/i', '', (string) $emittente->partita_iva);
         if ($piva === '') {
-            throw new AcubeException("L'emittente {$emittente->nome} non ha la partita IVA.");
+            throw new SdiException("L'emittente {$emittente->nome} non ha la partita IVA.");
         }
 
         for ($pagina = 1; $pagina <= 50; $pagina++) {
-            $elenco = $this->client->supplierInvoices($piva, $dal->toIso8601String(), $pagina);
+            [$elenco, $altre] = $this->client->supplierInvoices($piva, $dal->toIso8601String(), $pagina);
             foreach ($elenco as $riga) {
                 $uuid = (string) ($riga['uuid'] ?? '');
                 if ($uuid === '') {
                     continue;
                 }
-                if (PassiveInvoice::conIntegrazioni()->where('acube_uuid', $uuid)->exists()) {
+                if ($this->giaImportata($uuid)) {
                     $esito['gia_presenti']++;
 
                     continue;
@@ -56,12 +58,39 @@ class AcubePassiveImporter
                 $motivo = $this->importOne($emittente, $completa);
                 $motivo === null ? $esito['importate']++ : $esito['saltate'][] = $motivo;
             }
-            if (count($elenco) < 50) {
+            if (! $altre) {
                 break;
             }
         }
 
         return $esito;
+    }
+
+    /**
+     * Una fattura ricevuta segnalata dal webhook. Il contenuto si rilegge da
+     * Openapi: del webhook si usa solo l'identificativo.
+     *
+     * @return string|null motivo per cui non è stata importata (null anche se c'era già)
+     */
+    public function importUuid(Emittente $emittente, string $uuid): ?string
+    {
+        if ($this->giaImportata($uuid)) {
+            return null;
+        }
+
+        $dati = $this->client->invoiceWithPayload($uuid);
+        $destinatario = (string) ($dati['recipient']['business_vat_number_code'] ?? '');
+        $piva = preg_replace('/^IT/i', '', (string) $emittente->partita_iva);
+        if ($destinatario !== '' && $destinatario !== $piva) {
+            return "documento {$uuid} indirizzato a un'altra partita IVA";
+        }
+
+        return $this->importOne($emittente, $dati);
+    }
+
+    private function giaImportata(string $uuid): bool
+    {
+        return PassiveInvoice::conIntegrazioni()->where('sdi_uuid', $uuid)->exists();
     }
 
     /**
@@ -106,7 +135,7 @@ class AcubePassiveImporter
         DB::transaction(function () use ($emittente, $dati, $fornitore, $numero, $tipo, $doc, $scadenza, $netto, $iva, $lordo): void {
             $passiva = PassiveInvoice::create([
                 'emittente_id' => $emittente->id,
-                'acube_uuid' => (string) $dati['uuid'],
+                'sdi_uuid' => (string) $dati['uuid'],
                 'supplier_id' => $fornitore->id,
                 'number' => $numero !== '' ? $numero : (string) $dati['uuid'],
                 'type' => $tipo === 'TD04' ? PassiveInvoice::TYPE_CREDIT_NOTE : 'expense',
@@ -118,7 +147,7 @@ class AcubePassiveImporter
                 'currency' => (string) ($doc['divisa'] ?? 'EUR'),
                 'payment_status' => PassiveInvoice::STATUS_NOT_PAID,
                 'imported' => true,
-                'notes' => 'Ricevuta tramite A-Cube.',
+                'notes' => 'Ricevuta tramite Openapi.',
             ]);
 
             $path = self::DIR.'/'.Str::ulid().'.pdf';
@@ -159,7 +188,7 @@ class AcubePassiveImporter
             'address_city' => $sede['comune'] ?? null,
             'address_province' => $sede['provincia'] ?? null,
             'country_iso' => $paese,
-            'notes' => 'Creato dall\'import delle fatture ricevute tramite A-Cube.',
+            'notes' => 'Creato dall\'import delle fatture ricevute tramite Openapi.',
         ]);
     }
 }

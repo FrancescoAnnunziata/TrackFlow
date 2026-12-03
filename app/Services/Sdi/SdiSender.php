@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Acube;
+namespace App\Services\Sdi;
 
 use App\Models\Emittente;
 use App\Models\Invoice;
@@ -8,21 +8,22 @@ use App\Models\Trasmissione;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Invia allo SdI, tramite A-Cube, una fattura in bozza di un emittente che
+ * Invia allo SdI, tramite Openapi, una fattura in bozza di un emittente che
  * usa quel canale.
  *
  * Ordine delle operazioni, pensato perché un errore non lasci buchi:
- * 1. validazione su A-Cube, senza numero definitivo: i dati sbagliati si
+ * 1. la fattura si prepara con un numero provvisorio: i dati mancanti si
  *    scoprono prima di consumare un numero;
  * 2. in transazione: numero (se la fattura non ce l'ha già, come dopo uno
- *    scarto), invio, trasmissione registrata, fattura emessa. Se l'invio
- *    fallisce la transazione si annulla e il numero torna libero.
+ *    scarto), invio, trasmissione registrata, fattura emessa. Se Openapi
+ *    rifiuta l'XML la transazione si annulla e il numero torna libero.
  */
-class AcubeSender
+class SdiSender
 {
     public function __construct(
-        private readonly AcubeClient $client,
+        private readonly OpenapiSdiClient $client,
         private readonly FatturaPaBuilder $builder,
+        private readonly FatturaPaXml $xml,
         private readonly Numeratore $numeratore,
     ) {}
 
@@ -33,8 +34,8 @@ class AcubeSender
     {
         $invoice->loadMissing(['emittente', 'items']);
 
-        if ($invoice->emittente?->canale_invio !== Emittente::CANALE_ACUBE) {
-            return 'L\'emittente di questa fattura non invia con A-Cube.';
+        if ($invoice->emittente?->canale_invio !== Emittente::CANALE_OPENAPI) {
+            return 'L\'emittente di questa fattura non invia con Openapi.';
         }
         if ($invoice->status !== 'draft') {
             return 'Si inviano solo le fatture in bozza.';
@@ -50,7 +51,11 @@ class AcubeSender
             return 'La fattura è già stata inviata allo SdI.';
         }
         if (! $this->client->configured()) {
-            return 'A-Cube non è configurato.';
+            return 'Openapi non è configurato: manca OPENAPI_SDI_TOKEN nel .env.';
+        }
+        // In sandbox la fattura sembrerebbe inviata ma per il fisco non esiste.
+        if (app()->isProduction() && $this->client->environment() !== 'production') {
+            return 'Openapi è impostato sulla sandbox: da qui la fattura non arriverebbe allo SdI. Nel .env va messo OPENAPI_SDI_ENV=production con il token di produzione.';
         }
 
         return null;
@@ -59,25 +64,29 @@ class AcubeSender
     public function send(Invoice $invoice): Trasmissione
     {
         if (($motivo = $this->impedimento($invoice)) !== null) {
-            throw new AcubeException($motivo);
+            throw new SdiException($motivo);
         }
 
         $anno = $invoice->issue_date->year;
-        $provvisorio = $invoice->number ?: Numeratore::formatta($invoice->type, 0, $anno);
-        $this->client->validate($this->builder->build($invoice, $provvisorio));
+        $this->builder->build($invoice, $invoice->number ?: Numeratore::formatta($invoice->type, 0, $anno));
 
         return DB::transaction(function () use ($invoice, $anno): Trasmissione {
             $numero = $invoice->number ?: $this->numeratore->assegna($invoice->emittente, $invoice->type, $anno);
-            $uuid = $this->client->send($this->builder->build($invoice, $numero));
+            $tentativo = $invoice->trasmissioni()->count() + 1;
+            $xml = $this->xml->xml(
+                $this->builder->build($invoice, $numero),
+                base_convert((string) $invoice->id, 10, 36).'T'.$tentativo,
+            );
+            $uuid = $this->client->send($xml);
 
             $invoice->forceFill([
                 'number' => $numero,
                 'status' => 'sent',
-                'canale' => Emittente::CANALE_ACUBE,
+                'canale' => Emittente::CANALE_OPENAPI,
             ])->save();
 
             return $invoice->trasmissioni()->create([
-                'canale' => Emittente::CANALE_ACUBE,
+                'canale' => Emittente::CANALE_OPENAPI,
                 'id_esterno' => $uuid,
                 'stato' => Trasmissione::STATO_IN_ATTESA,
                 'inviata_il' => now(),

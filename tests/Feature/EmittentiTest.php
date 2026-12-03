@@ -54,7 +54,7 @@ it('copia sulla fattura emittente, canale e regime dell\'anno di emissione', fun
         ->and($del2026->regime_fiscale)->toBe('RF19');
 
     // Una volta emessa, la fattura non cambia se cambia l'emittente.
-    emittentePiva()->update(['canale_invio' => Emittente::CANALE_ACUBE]);
+    emittentePiva()->update(['canale_invio' => Emittente::CANALE_OPENAPI]);
     $del2026->update(['notes' => 'x']);
 
     expect($del2026->fresh()->canale)->toBe(Emittente::CANALE_FISCOZEN);

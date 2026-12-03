@@ -78,7 +78,7 @@ class ReadActiveInvoicesTool implements AssistantTool
             $i->status,
             // Data di incasso scritta a mano (clienti della P.IVA personale).
             $i->paid_at ? ' il '.$i->paid_at->format('d/m/Y') : '',
-            // Esito dell'invio allo SdI tramite A-Cube, se la fattura è partita da qui.
+            // Esito dell'invio allo SdI tramite Openapi, se la fattura è partita da qui.
             $i->ultimaTrasmissione ? ' | SdI: '.Trasmissione::statoLabel($i->ultimaTrasmissione->stato) : '',
             LinkDocumento::fatturaAttiva($i->id),
         ))->implode("\n");
