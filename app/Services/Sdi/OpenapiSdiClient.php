@@ -116,6 +116,44 @@ class OpenapiSdiClient
     }
 
     /**
+     * Configurazione dell'azienda su Openapi (firma, conservazione, email), o
+     * null se la P.IVA non è ancora configurata in questo ambiente.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function businessConfiguration(string $partitaIva): ?array
+    {
+        $response = $this->request()->get($this->url("/business_registry_configurations/{$partitaIva}"));
+        if ($response->status() === 404) {
+            return null;
+        }
+
+        return (array) $this->check($response, 'La lettura della configurazione azienda')->json('data');
+    }
+
+    /**
+     * Crea la configurazione dell'azienda: serve una volta per P.IVA e per
+     * ambiente, prima di inviare fatture. P.IVA ed email sono uniche su tutta
+     * la piattaforma Openapi e l'email non si può cambiare; la firma non si
+     * modifica senza cancellare e ricreare la configurazione.
+     *
+     * @return array<string, mixed>
+     */
+    public function createBusinessConfiguration(string $partitaIva, string $nome, string $email, bool $firma, bool $conservazione): array
+    {
+        return (array) $this->check(
+            $this->request()->asJson()->post($this->url('/business_registry_configurations'), [
+                'fiscal_id' => $partitaIva,
+                'name' => $nome,
+                'email' => $email,
+                'apply_signature' => $firma,
+                'apply_legal_storage' => $conservazione,
+            ]),
+            'La creazione della configurazione azienda',
+        )->json('data');
+    }
+
+    /**
      * Registra l'indirizzo del webhook per tutti gli eventi che servono. La
      * chiamata sostituisce i webhook già registrati per quella P.IVA, e abilita
      * la ricezione delle fatture passive.
