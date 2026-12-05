@@ -416,3 +416,41 @@ it('mostra «Invia allo SdI» solo sulle bozze degli emittenti con Openapi', fun
     Livewire::test(ViewInvoice::class, ['record' => $piva->getRouteKey()])->assertActionVisible('sendToSdi');
     Livewire::test(ViewInvoice::class, ['record' => $g8->getRouteKey()])->assertActionHidden('sendToSdi');
 });
+
+it('senza --conferma mostra la configurazione azienda senza crearla', function () {
+    Http::fake([API.'/business_registry_configurations/01234567897' => Http::response(['message' => 'Not found'], 404)]);
+
+    $this->artisan('sdi:configura', ['partita_iva' => 'IT01234567897', '--nome' => 'Mario Rossi', '--email' => 'mario@example.com'])
+        ->expectsOutputToContain('Prova senza effetti')
+        ->assertSuccessful();
+
+    Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
+});
+
+it('con --conferma crea la configurazione azienda con firma e conservazione spente', function () {
+    Http::fake([
+        API.'/business_registry_configurations/01234567897' => Http::response(['message' => 'Not found'], 404),
+        API.'/business_registry_configurations' => Http::response(['data' => ['fiscal_id' => '01234567897', 'name' => 'Mario Rossi', 'email' => 'mario@example.com', 'apply_signature' => false, 'apply_legal_storage' => false], 'success' => true]),
+    ]);
+
+    $this->artisan('sdi:configura', ['partita_iva' => '01234567897', '--nome' => 'Mario Rossi', '--email' => 'mario@example.com', '--conferma' => true])
+        ->expectsOutputToContain('Configurazione creata')
+        ->assertSuccessful();
+
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST'
+        && $r->url() === API.'/business_registry_configurations'
+        && $r['fiscal_id'] === '01234567897'
+        && $r['email'] === 'mario@example.com'
+        && $r['apply_signature'] === false
+        && $r['apply_legal_storage'] === false);
+});
+
+it('non ricrea la configurazione azienda se esiste già', function () {
+    Http::fake([API.'/business_registry_configurations/01234567897' => Http::response(['data' => ['fiscal_id' => '01234567897', 'email' => 'vecchia@example.com'], 'success' => true])]);
+
+    $this->artisan('sdi:configura', ['partita_iva' => '01234567897', '--nome' => 'Mario Rossi', '--email' => 'mario@example.com', '--conferma' => true])
+        ->expectsOutputToContain('già configurata')
+        ->assertSuccessful();
+
+    Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
+});
