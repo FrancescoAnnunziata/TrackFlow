@@ -511,7 +511,7 @@ fi
 # ------------------------------------------------------------------------------
 if [ -d "$APP_DIR/.git" ]; then
   drift=$(git -C "$APP_DIR" status --porcelain --untracked-files=all 2>/dev/null \
-    | grep -vE '^.. (public/build/|public/(js|css)/filament/|public/storage$|storage(/|$)|bootstrap/cache/)' \
+    | grep -vE '^.. (public/build/|public/(js|css|fonts)/filament/|public/storage$|storage(/|$)|bootstrap/cache/)' \
     | grep -vE '(^.. |/)(node_modules|vendor)/' \
     | awk 'substr($0,1,2) != "??" || $0 ~ /\.(php[0-9]?|phtml|phar|pht|sh|py|pl|js)$/' | head -10)
   if [ -n "$drift" ]; then
