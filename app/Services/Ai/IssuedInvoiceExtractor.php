@@ -37,10 +37,11 @@ class IssuedInvoiceExtractor
         }
 
         $client = new Client(apiKey: (string) config('services.anthropic.api_key'));
-        $model = (string) config('services.anthropic.model', 'claude-opus-5');
+        $model = (string) config('services.anthropic.model', 'claude-opus-5-6');
 
         $message = $client->messages->create(
-            maxTokens: 2048,
+            // Il ragionamento consuma lo stesso tetto della risposta.
+            maxTokens: 4096,
             model: $model,
             system: $this->systemPrompt(),
             messages: [[
