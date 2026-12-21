@@ -54,12 +54,13 @@ class AiUsageRecorder
 
         $inputRate = (float) $rates['input'];
         $outputRate = (float) $rates['output'];
-        $readMult = (float) config('services.anthropic.cache_read_multiplier', 0.1);
+        $cacheReadRate = (float) ($rates['cache_read']
+            ?? $inputRate * (float) config('services.anthropic.cache_read_multiplier', 0.1));
         $writeMult = (float) config('services.anthropic.cache_write_multiplier', 1.25);
 
         $cost = $input * $inputRate
             + $output * $outputRate
-            + $cacheRead * $inputRate * $readMult
+            + $cacheRead * $cacheReadRate
             + $cacheWrite * $inputRate * $writeMult;
 
         return round($cost / 1_000_000, 6);

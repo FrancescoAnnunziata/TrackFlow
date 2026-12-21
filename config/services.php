@@ -83,12 +83,15 @@ return [
     // Anthropic (Claude): estrazione dati dalle fatture estere e assistente AI.
     'anthropic' => [
         'api_key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-6'),
 
         // Prezzi in USD per 1.000.000 di token, per calcolare il costo di ogni
         // chiamata AI. I moltiplicatori sono i fattori Anthropic sui token in
-        // cache (~0.1x lettura, ~1.25x scrittura). Da tenere allineati ai listini.
+        // cache (~0.1x lettura, ~1.25x scrittura). Dove la lettura non costa un
+        // decimo il prezzo è scritto in `cache_read`. Da tenere allineati ai listini.
         'pricing' => [
+            'claude-opus-5-6' => ['input' => 4.00, 'output' => 20.00, 'cache_read' => 0.20],
+            'claude-sonnet-5-6' => ['input' => 2.00, 'output' => 10.00, 'cache_read' => 0.10],
             'claude-fable-5' => ['input' => 10.00, 'output' => 50.00],
             'claude-opus-5' => ['input' => 5.00, 'output' => 25.00],
             'claude-opus-4-8' => ['input' => 5.00, 'output' => 25.00],

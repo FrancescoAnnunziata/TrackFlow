@@ -138,7 +138,7 @@ class AssistenteAi extends Page
             : AssistantThread::create([
                 'user_id' => auth()->id(),
                 'title' => Str::limit($text, 40),
-                'model' => (string) config('services.anthropic.model', 'claude-opus-5'),
+                'model' => (string) config('services.anthropic.model', 'claude-opus-5-6'),
             ]);
 
         if ($thread === null) {
