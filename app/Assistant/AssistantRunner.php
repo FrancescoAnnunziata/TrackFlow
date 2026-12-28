@@ -49,7 +49,7 @@ class AssistantRunner
             'input_schema' => $t->inputSchema(),
         ], array_values($registry));
 
-        $model = $thread->model ?: (string) config('services.anthropic.model', 'claude-opus-5');
+        $model = $thread->model ?: (string) config('services.anthropic.model', 'claude-opus-5-6');
         $messages = $this->cacheHistory($this->history($thread));
 
         $steps = [];

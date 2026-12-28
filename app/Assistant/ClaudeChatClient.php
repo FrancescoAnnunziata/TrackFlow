@@ -36,7 +36,7 @@ class ClaudeChatClient implements ChatClient
         }
 
         $message = (new Client(apiKey: $apiKey))->messages->create(
-            maxTokens: 4096,
+            maxTokens: 8192,
             messages: $messages,
             model: $model,
             system: $system,
