@@ -844,7 +844,9 @@
             <p class="g-sub">Se un giorno manca o non torna</p>
             <p>Può succedere che la sincronizzazione notturna salti un giro (Shopify irraggiungibile, internet giù). In
                 alto c'è <span class="g-kbd">Sincronizza da Shopify</span>: ti chiede <strong>quanti giorni</strong>
-                risincronizzare e li riscrive fino a oggi. Premerlo due volte non fa danni, riscrive gli stessi numeri.</p>
+                risincronizzare e li riscrive fino a oggi. Premerlo due volte non fa danni, riscrive gli stessi numeri.
+                La sincronizzazione parte dal <strong>5 dicembre 2026</strong>: i giorni precedenti vengono dal registro di
+                Fiscozen, sono già inseriti e non vengono toccati, qualunque numero di giorni tu scelga.</p>
             <div class="g-callout g-info">
                 <strong>Perché riscrive anche i giorni già fatti:</strong> un reso arriva <em>dopo</em> l'ordine, a volte
                 di parecchi giorni. Risincronizzare corregge il giorno a cui il reso appartiene, invece di lasciare in

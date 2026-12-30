@@ -7,6 +7,13 @@ commit e nelle PR.
 
 ## 2026-12-30
 
+### Incassi Shopify: collegamento con le nuove app
+- TrackFlow può collegarsi a Shopify con le app del nuovo pannello
+  sviluppatori e rinnova da solo la chiave di accesso, che dura 24 ore.
+- La sincronizzazione dei **Corrispettivi e-commerce** parte dal 5 dicembre
+  2026. I giorni precedenti, inseriti dal registro di Fiscozen, non vengono
+  contati due volte.
+
 ### Guida: come registrare gli F24 con la quietanza
 - La **Guida** spiega che la quietanza di un F24 la recupera Giorgio
   (dall'Agenzia delle Entrate o dalla banca), come caricarla con «Riconcilia

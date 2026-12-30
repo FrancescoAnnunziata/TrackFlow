@@ -132,8 +132,13 @@ return [
         // Dominio tecnico del negozio, es. "mio-negozio.myshopify.com".
         'domain' => env('SHOPIFY_SHOP_DOMAIN'),
 
-        // Admin API access token della custom app (shpat_...). Mostrato una
-        // sola volta da Shopify al momento dell'installazione.
+        // Credenziali dell'app creata nel Dev Dashboard: il token di accesso dura
+        // 24 ore e ShopifyClient lo rinnova da solo.
+        'client_id' => env('SHOPIFY_CLIENT_ID'),
+        'client_secret' => env('SHOPIFY_CLIENT_SECRET'),
+
+        // Token permanente (shpat_...) delle vecchie app create dal pannello del
+        // negozio. Se presente ha la precedenza sulle credenziali qui sopra.
         'token' => env('SHOPIFY_ADMIN_API_TOKEN'),
 
         // Versione dell'API GraphQL. Shopify ne pubblica una a trimestre e
@@ -144,6 +149,10 @@ return [
         // arrivano dopo l'ordine e cambiano il netto di un giorno già chiuso,
         // quindi non basta guardare solo ieri.
         'resync_days' => (int) env('SHOPIFY_RESYNC_DAYS', 14),
+
+        // Primo giorno che la sincronizzazione può scrivere. Quelli precedenti
+        // vengono dal registro Fiscozen e sono inseriti a mano.
+        'sync_from' => env('SHOPIFY_SYNC_FROM', '2026-12-05'),
     ],
 
     // Promemoria dei rinnovi degli abbonamenti fornitori (App\Models\Abbonamento).

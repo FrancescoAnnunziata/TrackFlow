@@ -22,7 +22,7 @@ class SyncCorrispettivi extends Command
         $shopify = ShopifyClient::fromConfig();
 
         if (! $shopify->isConfigured()) {
-            $this->warn('Shopify non è configurato (SHOPIFY_SHOP_DOMAIN / SHOPIFY_ADMIN_API_TOKEN): salto.');
+            $this->warn('Shopify non è configurato (SHOPIFY_SHOP_DOMAIN / SHOPIFY_CLIENT_ID / SHOPIFY_CLIENT_SECRET): salto.');
 
             // Non è un errore: su una macchina dove nessuno l'ha configurato lo
             // scheduler non deve riempire i log di fallimenti.

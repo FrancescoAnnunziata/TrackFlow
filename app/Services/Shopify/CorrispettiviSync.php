@@ -34,6 +34,16 @@ class CorrispettiviSync
         $from = $from->copy()->startOfDay();
         $to = $to->copy()->startOfDay();
 
+        // I giorni prima dell'attivazione sono già inseriti a mano dal registro
+        // Fiscozen: risincronizzarli li conterebbe due volte nella soglia.
+        if (filled($inizio = config('services.shopify.sync_from'))) {
+            $from = $from->max(Carbon::parse($inizio)->startOfDay());
+        }
+
+        if ($from->greaterThan($to)) {
+            return collect();
+        }
+
         $orders = $this->shopify->paidOrdersBetween($from, $to);
 
         $perDay = [];

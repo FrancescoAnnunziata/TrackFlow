@@ -163,6 +163,8 @@ it('si ferma con un errore se Shopify risponde con errori GraphQL', function () 
 it('non fa nulla se Shopify non è configurato', function () {
     config()->set('services.shopify.domain', null);
     config()->set('services.shopify.token', null);
+    config()->set('services.shopify.client_id', 'id');
+    config()->set('services.shopify.client_secret', 'segreto');
 
     Http::fake();
 
@@ -211,4 +213,81 @@ it('mostra la lista solo agli admin', function () {
         ->assertCanSeeTableRecords(Corrispettivo::all());
 
     expect(User::factory()->make(['role' => 'member'])->isAdmin())->toBeFalse();
+});
+
+describe('app del Dev Dashboard', function () {
+    beforeEach(function () {
+        config()->set('services.shopify.token', null);
+        config()->set('services.shopify.client_id', 'id-app');
+        config()->set('services.shopify.client_secret', 'segreto-app');
+    });
+
+    it('chiede il token con le credenziali e lo riusa', function () {
+        Http::fake([
+            '*/admin/oauth/access_token' => Http::response(['access_token' => 'tok-1', 'expires_in' => 86399]),
+            '*/graphql.json' => Http::response(shopifyOrders([shopifyOrder('2026-08-20T10:00:00+02:00', 100.00)])),
+        ]);
+
+        $this->artisan('corrispettivi:sync', ['--from' => '2026-08-20', '--to' => '2026-08-20'])->assertSuccessful();
+        $this->artisan('corrispettivi:sync', ['--from' => '2026-08-20', '--to' => '2026-08-20'])->assertSuccessful();
+
+        expect((float) Corrispettivo::sole()->gross)->toBe(100.00);
+        Http::assertSentCount(3);
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/admin/oauth/access_token')
+            && $r['grant_type'] === 'client_credentials' && $r['client_id'] === 'id-app' && $r['client_secret'] === 'segreto-app');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/graphql.json') && $r->hasHeader('X-Shopify-Access-Token', 'tok-1'));
+    });
+
+    it('chiede un token nuovo quando sta per scadere', function () {
+        Http::fake([
+            '*/admin/oauth/access_token' => Http::sequence()
+                ->push(['access_token' => 'tok-1', 'expires_in' => 86399])
+                ->push(['access_token' => 'tok-2', 'expires_in' => 86399]),
+            '*/graphql.json' => Http::response(shopifyOrders([])),
+        ]);
+
+        $this->artisan('corrispettivi:sync')->assertSuccessful();
+        $this->travel(24)->hours();
+        $this->artisan('corrispettivi:sync')->assertSuccessful();
+
+        Http::assertSent(fn ($r) => $r->hasHeader('X-Shopify-Access-Token', 'tok-2'));
+    });
+
+    it('rinnova il token se Shopify lo rifiuta', function () {
+        Http::fake([
+            '*/admin/oauth/access_token' => Http::sequence()
+                ->push(['access_token' => 'tok-1', 'expires_in' => 86399])
+                ->push(['access_token' => 'tok-2', 'expires_in' => 86399]),
+            '*/graphql.json' => fn ($r) => $r->hasHeader('X-Shopify-Access-Token', 'tok-2')
+                ? Http::response(shopifyOrders([shopifyOrder('2026-08-20T10:00:00+02:00', 30.00)]))
+                : Http::response(['errors' => 'Invalid API key or access token'], 401),
+        ]);
+
+        $this->artisan('corrispettivi:sync', ['--from' => '2026-08-20', '--to' => '2026-08-20'])->assertSuccessful();
+
+        expect((float) Corrispettivo::sole()->gross)->toBe(30.00);
+    });
+
+    it('si ferma se le credenziali sono sbagliate, senza mostrarle', function () {
+        Http::fake(['*/admin/oauth/access_token' => Http::response(['error' => 'invalid_client segreto-app'], 400)]);
+
+        $this->artisan('corrispettivi:sync')
+            ->expectsOutputToContain('non ha rilasciato il token')
+            ->doesntExpectOutputToContain('segreto-app')
+            ->assertFailed();
+
+        expect(Corrispettivo::count())->toBe(0);
+    });
+});
+
+it('non tocca i giorni prima della data di partenza', function () {
+    config()->set('services.shopify.sync_from', '2026-12-05');
+    Http::fake(['*/graphql.json' => Http::response(shopifyOrders([shopifyOrder('2026-12-06T10:00:00+01:00', 40.00)]))]);
+
+    $this->artisan('corrispettivi:sync', ['--from' => '2026-10-01', '--to' => '2026-12-10'])->assertSuccessful();
+    $this->artisan('corrispettivi:sync', ['--from' => '2026-10-01', '--to' => '2026-12-04'])->assertSuccessful();
+
+    expect(Corrispettivo::sole()->date->toDateString())->toBe('2026-12-06');
+    Http::assertSentCount(1);
+    Http::assertSent(fn ($r) => str_contains($r['variables']['query'], 'processed_at:>=2026-12-05'));
 });

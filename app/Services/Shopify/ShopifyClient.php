@@ -2,17 +2,24 @@
 
 namespace App\Services\Shopify;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 
 /**
  * Lettura degli ordini dall'Admin API di Shopify (GraphQL).
  *
- * Una custom app creata dal pannello Shopify, un token permanente, solo lo
- * scope `read_orders`: non scriviamo nulla sul negozio. L'unica cosa che ci
- * interessa è quanto è entrato in un dato giorno.
+ * Un'app con il solo scope `read_orders`: non scriviamo nulla sul negozio.
+ * L'unica cosa che ci interessa è quanto è entrato in un dato giorno.
+ *
+ * Le app del Dev Dashboard danno Client ID e Client secret, con cui si chiede un
+ * token che dura 24 ore: lo teniamo in cache e lo rinnoviamo da soli. Le vecchie
+ * app create dal pannello del negozio (non più creabili dal 2026) hanno invece
+ * un token permanente, che se presente ha la precedenza.
  */
 class ShopifyClient
 {
@@ -20,6 +27,8 @@ class ShopifyClient
         private readonly ?string $domain = null,
         private readonly ?string $token = null,
         private readonly ?string $apiVersion = null,
+        private readonly ?string $clientId = null,
+        private readonly ?string $clientSecret = null,
     ) {}
 
     public static function fromConfig(): self
@@ -28,12 +37,15 @@ class ShopifyClient
             domain: config('services.shopify.domain'),
             token: config('services.shopify.token'),
             apiVersion: config('services.shopify.api_version'),
+            clientId: config('services.shopify.client_id'),
+            clientSecret: config('services.shopify.client_secret'),
         );
     }
 
     public function isConfigured(): bool
     {
-        return filled($this->domain) && filled($this->token);
+        return filled($this->domain)
+            && (filled($this->token) || (filled($this->clientId) && filled($this->clientSecret)));
     }
 
     /**
@@ -129,10 +141,17 @@ class ShopifyClient
      */
     private function graphql(string $query, array $variables): array
     {
-        $response = $this->client()->post($this->endpoint(), [
-            'query' => $query,
-            'variables' => $variables,
-        ]);
+        $payload = ['query' => $query, 'variables' => $variables];
+
+        $response = $this->client()->post($this->endpoint(), $payload);
+
+        // Token in cache revocato prima della scadenza (app reinstallata, secret
+        // ruotato): se ne chiede uno nuovo, una volta sola.
+        if ($response->status() === 401 && blank($this->token)) {
+            Cache::forget($this->tokenCacheKey());
+
+            $response = $this->client()->post($this->endpoint(), $payload);
+        }
 
         if ($response->failed()) {
             throw new ShopifyException(sprintf(
@@ -158,6 +177,60 @@ class ShopifyClient
 
     private function client(): PendingRequest
     {
+        return $this->http()->withHeaders(['X-Shopify-Access-Token' => $this->accessToken()]);
+    }
+
+    /**
+     * Il token da usare: quello permanente se c'è, altrimenti quello a scadenza
+     * ottenuto con le credenziali dell'app. In cache sta cifrato.
+     */
+    private function accessToken(): string
+    {
+        if (filled($this->token)) {
+            return (string) $this->token;
+        }
+
+        $cached = Cache::get($this->tokenCacheKey());
+
+        if (is_string($cached)) {
+            try {
+                return Crypt::decryptString($cached);
+            } catch (DecryptException) {
+                // APP_KEY cambiata: il valore in cache non serve più.
+            }
+        }
+
+        $response = $this->http()->asForm()->post($this->url('oauth/access_token'), [
+            'grant_type' => 'client_credentials',
+            'client_id' => $this->clientId,
+            'client_secret' => $this->clientSecret,
+        ]);
+
+        $token = $response->json('access_token');
+
+        if ($response->failed() || ! is_string($token) || $token === '') {
+            // Il corpo della risposta resta fuori dal messaggio: finisce nei log
+            // e a video, e riguarda le credenziali.
+            throw new ShopifyException(sprintf(
+                'Shopify non ha rilasciato il token (risposta %d): controlla SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET e che l\'app sia installata sul negozio.',
+                $response->status(),
+            ));
+        }
+
+        // Cinque minuti di margine, per non usarlo mentre scade.
+        $durata = max(60, (int) ($response->json('expires_in') ?? 86399) - 300);
+        Cache::put($this->tokenCacheKey(), Crypt::encryptString($token), $durata);
+
+        return $token;
+    }
+
+    private function tokenCacheKey(): string
+    {
+        return 'shopify:token:'.sha1($this->domain.'|'.$this->clientId.'|'.$this->clientSecret);
+    }
+
+    private function http(): PendingRequest
+    {
         return Http::acceptJson()
             ->timeout(30)
             // Shopify limita le chiamate (429) e il rate limit si ricarica in
@@ -169,24 +242,24 @@ class ShopifyClient
                     : 0;
 
                 return $status === 429 || $status >= 500 || $status === 0;
-            }, throw: false)
-            ->withHeaders(['X-Shopify-Access-Token' => (string) $this->token]);
+            }, throw: false);
     }
 
     private function endpoint(): string
     {
-        return sprintf(
-            'https://%s/admin/api/%s/graphql.json',
-            trim((string) $this->domain, '/'),
-            $this->apiVersion,
-        );
+        return $this->url(sprintf('api/%s/graphql.json', $this->apiVersion));
+    }
+
+    private function url(string $path): string
+    {
+        return sprintf('https://%s/admin/%s', trim((string) $this->domain, '/'), $path);
     }
 
     private function ensureConfigured(): void
     {
         if (! $this->isConfigured()) {
             throw new ShopifyException(
-                'Shopify non è configurato: servono SHOPIFY_SHOP_DOMAIN e SHOPIFY_ADMIN_API_TOKEN.'
+                'Shopify non è configurato: servono SHOPIFY_SHOP_DOMAIN, SHOPIFY_CLIENT_ID e SHOPIFY_CLIENT_SECRET.'
             );
         }
     }
