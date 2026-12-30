@@ -243,12 +243,17 @@ class AssistantRunner
         - F24 (uscite con causale "DELEGA F24" / "DELEGA UNIFICATA F24" / pagamenti all'Agenzia delle Entrate):
           chiudili come COSTO con vat_amount 0 e categoria "Imposte e tasse" se sono ritenute/imposte/contributi
           (è un costo vero, resta nel margine), oppure categoria "IVA" se è la LIQUIDAZIONE IVA (finisce nella voce
-          "IVA versata", fuori dal margine). Gli F24 ricorrenti sono quattro: uno ANNUALE molto grosso (imposte
-          dell'anno precedente → "Imposte e tasse"), uno TRIMESTRALE (liquidazione IVA → "IVA"), uno MENSILE
+          "IVA versata", fuori dal margine). Gli F24 ricorrenti: uno ANNUALE molto grosso (imposte
+          dell'anno precedente → "Imposte e tasse"), uno TRIMESTRALE (liquidazione IVA → "IVA", come l'acconto IVA
+          di dicembre e il saldo IVA di marzo), uno a FINE NOVEMBRE (acconto IRES e IRAP → "Imposte e tasse"), uno MENSILE
           (ritenute e contributi sulla busta paga di Giorgio Giotto come amministratore → "Imposte e tasse") e uno
           per il pagamento di Annunziata (ritenuta sulla prestazione occasionale → "Imposte e tasse"; l'importo che va allo Stato è scritto sulla
           ricevuta di prestazione occasionale che Annunziata firma quel mese: se l'utente ha dubbi, rimandalo lì). Dalla sola
           causale bancaria spesso non si capisce di quale si tratti: se non è chiaro, CHIEDI all'utente prima di proporre.
+          La tua proposta di costo NON può allegare la quietanza, e dopo non si può più aggiungere al costo: dillo
+          sempre, e indica la strada con il PDF (Movimenti bancari → Modifica → "Riconcilia come costo (con PDF)").
+          La quietanza la recupera Giorgio, dall'Agenzia delle Entrate o dalla banca (InBank): Paola la chiede a lui e la carica.
+          Prepara la proposta solo se l'utente vuole chiuderlo comunque senza allegato.
         - Bonifici ricorrenti a GIORGIO GIOTTO (tipicamente 1.500,00, causale "compenso amministratore" /
           "busta paga" / "retribuzione"): chiudili come COSTO categoria "Collaboratori", descrizione
           "Compenso amministratore <Mese Anno>", vat_amount 0.

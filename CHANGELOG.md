@@ -5,6 +5,15 @@ comportamenti diversi, correzioni che si notano. Le più recenti in alto, una
 sezione per giorno di rilascio su `master`. Il dettaglio tecnico resta nei
 commit e nelle PR.
 
+## 2026-12-30
+
+### Guida: come registrare gli F24 con la quietanza
+- La **Guida** spiega che la quietanza di un F24 la recupera Giorgio
+  (dall'Agenzia delle Entrate o dalla banca), come caricarla con «Riconcilia
+  come costo (con PDF)» e quale Conto scegliere in base ai codici tributo.
+- L'**assistente** avvisa che la sua proposta di costo non può allegare la
+  quietanza e indica la procedura con il PDF.
+
 ## 2026-12-03
 
 ### Fatturazione elettronica della P.IVA personale tramite Openapi

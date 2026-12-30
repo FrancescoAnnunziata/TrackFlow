@@ -573,7 +573,8 @@
                 <strong>Il paese del fornitore non è un dettaglio.</strong> È quello che decide se la fattura è
                 <strong>estera</strong> e quindi se finisce nell'elenco per l'esterometro che mandi ad Anna (passo 9).
                 Guarda l'<strong>indirizzo di chi emette la fattura</strong>, non il prefisso della partita IVA:
-                Anthropic, per esempio, ha una partita IVA irlandese ma fattura dagli <strong>Stati Uniti</strong>.
+                Anthropic, per esempio, fino a dicembre 2026 ha fatturato dagli <strong>Stati Uniti</strong> (Anthropic, PBC) pur
+                indicando una partita IVA irlandese; ora fattura dall'<strong>Irlanda</strong> (Anthropic Ireland, Limited).
                 Se il fornitore è italiano (Microsoft Srl, uno studio di Brescia…) scegli <strong>Italia</strong>: la
                 fattura si carica lo stesso, ma non viene contata fra le estere.
             </div>
@@ -625,15 +626,29 @@
             </div>
 
             <div class="g-callout g-info">
-                <strong>3) È un F24 (tasse e contributi).</strong> Le uscite con causale <strong>«DELEGA F24»</strong> (o pagamenti all'Agenzia delle Entrate) non hanno una fattura. Si chiudono con <span class="g-kbd">Segna come costo</span>, importo del movimento, scegliendo il <strong>Conto</strong> giusto.
-                <br>Gli F24 che arrivano sono di quattro tipi:
+                <strong>3) È un F24 (tasse e contributi).</strong> Le uscite con causale <strong>«DELEGA F24»</strong> (o pagamenti all'Agenzia delle Entrate) non hanno una fattura: si chiudono come costo, allegando la <strong>quietanza</strong>, cioè il PDF che prova il versamento.
+                <br><strong>Chi recupera la quietanza: Giorgio.</strong> Serve il suo accesso, quindi chiedila a lui: tu devi solo caricarla. Giorgio la trova in uno di questi due posti, secondo la causale del movimento:
+                <ul class="g-list tight" style="margin-top:.4rem">
+                    <li><strong>«DELEGA F24 INTERNET»</strong> — sul sito dell'<strong>Agenzia delle Entrate</strong>, operando per <strong>G8 Labs</strong>: <strong>Cassetto fiscale → Versamenti → F24</strong>. Compare qualche giorno dopo il pagamento;</li>
+                    <li><strong>«DELEGA UNIFICATA F24»</strong> — nel <strong>sistema della banca</strong> (InBank), fra le deleghe F24 pagate.</li>
+                </ul>
+                <strong>Quando hai il PDF, caricalo così:</strong>
+                <ol class="g-ol">
+                    <li><strong>Movimenti bancari</strong> → sulla riga dell'F24 premi <span class="g-kbd">Modifica</span>.</li>
+                    <li>In alto premi <span class="g-kbd">Riconcilia come costo (con PDF)</span>.</li>
+                    <li>Scrivi una <strong>descrizione</strong> chiara (es. <em>F24 16/11/2026 - IVA terzo trimestre</em>), scegli il <strong>Conto</strong> e lascia l'importo proposto.</li>
+                    <li>In <strong>Giustificativo</strong> carica la quietanza e conferma.</li>
+                </ol>
+                Il pulsante <span class="g-kbd">Segna come costo</span> dell'elenco chiude il movimento <strong>senza PDF</strong>, e dopo la quietanza non si può più aggiungere al costo: per gli F24 usa quello con il PDF. Se la quietanza non c'è ancora, lascia il movimento aperto.
+                <br><strong>Quale Conto scegliere.</strong> Gli F24 più frequenti sono questi:
                 <ul class="g-list tight" style="margin-top:.4rem">
                     <li><strong>Uno all'anno, molto grosso</strong> — le imposte dell'<strong>anno precedente</strong> → Conto <strong>«Imposte e tasse»</strong>;</li>
-                    <li><strong>Uno ogni trimestre</strong> — la <strong>liquidazione IVA</strong> (il versamento periodico dell'IVA) → Conto <strong>«IVA»</strong>;</li>
+                    <li><strong>Uno ogni trimestre</strong> — la <strong>liquidazione IVA</strong> (il versamento periodico dell'IVA) → Conto <strong>«IVA»</strong>. Vanno su «IVA» anche l'<strong>acconto di dicembre</strong> e il <strong>saldo annuale di marzo</strong>;</li>
+                    <li><strong>Uno a fine novembre</strong> — l'<strong>acconto IRES e IRAP</strong> → Conto <strong>«Imposte e tasse»</strong>;</li>
                     <li><strong>Uno al mese</strong> — ritenute e contributi sulla <strong>busta paga di Giorgio Giotto come amministratore</strong> → Conto <strong>«Imposte e tasse»</strong>;</li>
                     <li><strong>Uno per il pagamento di Annunziata</strong> (prestazione occasionale) — la ritenuta sul suo compenso → Conto <strong>«Imposte e tasse»</strong>. Per riconoscerlo, guarda la <strong>ricevuta di prestazione occasionale</strong> che Annunziata ha firmato quel mese: c'è scritto l'importo che va allo Stato, ed è quello dell'F24.</li>
                 </ul>
-                In pratica: <strong>solo quello trimestrale dell'IVA</strong> va su «IVA», tutti gli altri su «Imposte e tasse». Dalla sola causale non sempre si capisce di quale si tratti: nel dubbio <strong>chiedi a Giorgio</strong>.
+                In pratica: <strong>solo i versamenti IVA</strong> vanno su «IVA», tutti gli altri su «Imposte e tasse». Dalla causale non si capisce di quale si tratti: guarda i <strong>codici tributo</strong> sulla quietanza. <strong>6031, 6032, 6033, 6035 e 6099</strong> sono IVA; <strong>1001</strong> con <strong>C10</strong> è la busta paga di Giorgio; <strong>1040</strong> è la ritenuta sui compensi; <strong>2001, 2002 e 2003</strong> sono IRES; <strong>3800, 3812 e 3813</strong> sono IRAP. Se il codice non è fra questi, <strong>chiedi a Giorgio</strong>.
                 <br><strong>Per vedere a quale costo è collegato un F24 già chiuso:</strong> apri il movimento dall'elenco <strong>Movimenti bancari</strong> e premi il pulsante verde <span class="g-kbd">Riconciliazione</span> in alto: mostra il documento collegato (il costo, con il suo Conto e la descrizione) e il link per aprirlo.
             </div>
 
