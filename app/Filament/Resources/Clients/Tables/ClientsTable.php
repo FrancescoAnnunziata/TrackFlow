@@ -54,7 +54,7 @@ class ClientsTable
                     // Visibile per tutti i clienti (solo admin): la bozza si genera
                     // dal motore a prescindere dal provider. L'invio automatico a
                     // Fatture in Cloud resta un'altra cosa (solo per i clienti FIC);
-                    // i clienti Fiscozen generano qui la bozza e la ricreano a mano.
+                    // la bozza si genera qui per tutti gli emittenti, poi ognuno usa il suo canale.
                     ->visible(fn (Client $record): bool => auth()->user()->canManageFinance())
                     ->modalHeading('Genera fattura del periodo')
                     ->modalSubmitActionLabel('Genera')
@@ -84,7 +84,7 @@ class ClientsTable
                         Notification::make()
                             ->success()
                             ->title('Bozza fattura generata')
-                            ->body('Bozza creata. Controllala, poi emettila (Fatture in Cloud per i clienti FIC, a mano su Fiscozen per gli altri).')
+                            ->body('Bozza creata. Controllala, poi emettila con il pulsante di invio della fattura (Fatture in Cloud o SdI, secondo l\'emittente).')
                             ->send();
 
                         return redirect(InvoiceResource::getUrl('edit', ['record' => $invoice]));

@@ -35,6 +35,7 @@ class RiepilogoGenerazione
             'Emittente' => e($client->emittente?->nome ?? '—'),
             'Canale' => match ($client->emittente?->canale_invio) {
                 Emittente::CANALE_FIC => '<strong>Fatture in Cloud</strong> — si invia da qui col pulsante «Invia a Fatture in Cloud»',
+                Emittente::CANALE_OPENAPI => '<strong>Openapi</strong> — si invia da qui col pulsante «Invia allo SdI»',
                 Emittente::CANALE_FISCOZEN => '<strong>Fiscozen</strong> — da <u>ricreare a mano</u> su Fiscozen, qui resta la brutta copia',
                 default => '<strong>Gestionale esterno</strong> — non si invia da qui',
             },

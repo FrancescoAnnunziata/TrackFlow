@@ -28,9 +28,13 @@ class ClientForm
                     ->columns(2)
                     ->components([
                         TextInput::make('name')
-                            ->label('Ragione sociale / Nome')
+                            ->label('Nome')
                             ->required()
-                            ->columnSpanFull(),
+                            ->helperText('Il nome usato negli elenchi di TrackFlow. Può essere quello commerciale.'),
+                        TextInput::make('legal_name')
+                            ->label('Ragione sociale')
+                            ->maxLength(255)
+                            ->helperText('Il nome scritto sulle fatture. Vuoto = si usa il nome qui accanto.'),
                         Select::make('entity_type')
                             ->label('Tipo soggetto')
                             ->options([
@@ -82,7 +86,7 @@ class ClientForm
                             ->default(fn (): int => Emittente::principale()->id)
                             ->required()
                             ->preload()
-                            ->helperText('Chi fattura questo cliente. Lo strumento di invio è quello dell\'emittente: solo con Fatture in Cloud la fattura parte da TrackFlow.'),
+                            ->helperText('Chi fattura questo cliente. Lo strumento di invio è quello dell\'emittente: con Fatture in Cloud e Openapi la fattura parte da TrackFlow.'),
                         Placeholder::make('contratti')
                             ->label('Condizioni di fatturazione')
                             ->content(fn (?Client $record): HtmlString => self::contratti($record))

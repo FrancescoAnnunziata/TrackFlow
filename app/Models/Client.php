@@ -21,6 +21,7 @@ class Client extends Model
 
     protected $fillable = [
         'name',
+        'legal_name',
         'asset_prefix',
         'logo',
         'notes',
@@ -46,6 +47,15 @@ class Client extends Model
     protected $casts = [
         'vat_rate' => 'decimal:2',
     ];
+
+    /**
+     * Il nome da scrivere sulle fatture: la ragione sociale se indicata,
+     * altrimenti il nome usato in TrackFlow, che può essere quello commerciale.
+     */
+    public function billingName(): string
+    {
+        return filled($this->legal_name) ? trim((string) $this->legal_name) : (string) $this->name;
+    }
 
     /**
      * Indirizzo su una riga (via, CAP città (PROV)), saltando i pezzi mancanti.

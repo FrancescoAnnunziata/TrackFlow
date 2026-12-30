@@ -9,6 +9,7 @@ use App\Models\PassiveInvoice;
 use App\Models\Trasmissione;
 use App\Models\User;
 use App\Notifications\FatturaSdiRespintaNotification;
+use App\Services\Billing\RiepilogoGenerazione;
 use App\Services\Sdi\FatturaPaBuilder;
 use App\Services\Sdi\FatturaPaXml;
 use App\Services\Sdi\Numeratore;
@@ -453,4 +454,21 @@ it('non ricrea la configurazione azienda se esiste già', function () {
         ->assertSuccessful();
 
     Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
+});
+
+it('scrive in fattura la ragione sociale, se diversa dal nome del cliente', function () {
+    $client = clientePiva(['name' => 'Marchio', 'legal_name' => 'SOCIETA PROVA S.R.L.']);
+    $anagrafica = fn (Client $c) => app(FatturaPaBuilder::class)->build(bozzaPiva($c), '1/2027')['fattura_elettronica_header']['cessionario_committente']['dati_anagrafici']['anagrafica'];
+
+    expect($anagrafica($client))->toBe(['denominazione' => 'SOCIETA PROVA S.R.L.']);
+
+    $client->update(['legal_name' => null]);
+
+    expect($anagrafica($client->fresh()))->toBe(['denominazione' => 'Marchio']);
+});
+
+it('indica l\'invio allo SdI nel riepilogo di generazione', function () {
+    $html = app(RiepilogoGenerazione::class)->html(clientePiva()->id, null)->toHtml();
+
+    expect($html)->toContain('Invia allo SdI')->not->toContain('Gestionale esterno');
 });

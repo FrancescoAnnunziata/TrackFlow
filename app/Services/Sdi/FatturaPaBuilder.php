@@ -247,7 +247,7 @@ class FatturaPaBuilder
             'id_fiscale_iva' => $piva !== '' ? ['id_paese' => $paese, 'id_codice' => $this->soloCodice($piva, $paese)] : null,
             // Il codice fiscale ha senso solo per i soggetti italiani.
             'codice_fiscale' => ! $estero && $cf !== '' ? $cf : null,
-            'anagrafica' => $this->anagrafica((string) $client->name, $persona),
+            'anagrafica' => $this->anagrafica($client->billingName(), $persona),
         ]);
 
         return [

@@ -549,7 +549,7 @@ class Invoice extends Model
         $client = $this->client;
 
         return [
-            'name' => $client->name,
+            'name' => $client->billingName(),
             'type' => $client->entity_type ?? 'company',
             'vat_number' => (string) ($client->vat_number ?? ''),
             'tax_code' => (string) ($client->tax_code ?? ''),

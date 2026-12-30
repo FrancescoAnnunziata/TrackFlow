@@ -7,6 +7,14 @@ commit e nelle PR.
 
 ## 2026-12-30
 
+### Fatture della P.IVA di Giorgio: invio da TrackFlow
+- I clienti di Giorgio Giotto si fatturano da TrackFlow con «Invia allo SdI».
+  La **Guida** non rimanda più a Fiscozen per emettere le fatture e spiega
+  dove scaricare i PDF da mandare ad Anna Messa.
+- Nella scheda **Cliente** c'è il campo **Ragione sociale**: è il nome scritto
+  sulle fatture (SdI e Fatture in Cloud). Negli elenchi resta il **Nome**. Se
+  la ragione sociale è vuota, in fattura va il Nome, come prima.
+
 ### Incassi Shopify: collegamento con le nuove app
 - TrackFlow può collegarsi a Shopify con le app del nuovo pannello
   sviluppatori e rinnova da solo la chiave di accesso, che dura 24 ore.

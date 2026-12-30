@@ -20,7 +20,8 @@ class ClientInfolist
                 Section::make('Anagrafica')
                     ->columns(2)
                     ->components([
-                        TextEntry::make('name')->label('Ragione sociale / Nome'),
+                        TextEntry::make('name')->label('Nome'),
+                        TextEntry::make('legal_name')->label('Ragione sociale')->placeholder('Uguale al nome'),
                         TextEntry::make('entity_type')
                             ->label('Tipo soggetto')
                             ->formatStateUsing(fn (?string $state): string => $state === 'person' ? 'Privato / Persona fisica' : 'Azienda'),

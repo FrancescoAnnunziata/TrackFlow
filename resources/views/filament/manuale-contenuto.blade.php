@@ -44,7 +44,7 @@
                 <li><span class="g-num">1</span> Controlla i <strong>contratti</strong> del cliente (menu <strong>Contratti</strong>)</li>
                 <li><span class="g-num">2</span> Genera la bozza (<strong>Fatture</strong> → <em>Genera fattura</em>)</li>
                 <li><span class="g-num">3</span> Controlla righe, rimborsi e note</li>
-                <li><span class="g-num">4</span> Emetti: <em>Invia a Fatture in Cloud</em> (G8Labs) o a mano su <em>Fiscozen</em> (G. Giotto)</li>
+                <li><span class="g-num">4</span> Emetti: <em>Invia a Fatture in Cloud</em> (G8Labs) o <em>Invia allo SdI</em> (G. Giotto)</li>
                 <li><span class="g-num">5</span> Importa i movimenti delle banche</li>
                 <li><span class="g-num">6</span> Riconcilia le fatture <strong>attive</strong> (incassi)</li>
                 <li><span class="g-num">7</span> Riconcilia le fatture <strong>passive</strong> (pagamenti) <span class="g-muted">— arrivano da sole da Fatture in Cloud</span></li>
@@ -64,8 +64,8 @@
                     <p>Le crei in TrackFlow e con <em>«Invia a Fatture in Cloud»</em> partono <strong>in automatico</strong>. <strong>IVA sempre 22%</strong>.</p>
                 </div>
                 <div class="g-channel purple">
-                    <p class="g-ct">Giorgio Giotto → Fiscozen</p>
-                    <p>Le crei in TrackFlow ma <strong>NON</strong> escono da sole: vanno <strong>ricreate a mano su Fiscozen</strong>. <strong>IVA sempre 0%</strong> (forfettario).</p>
+                    <p class="g-ct">Giorgio Giotto → Openapi (SdI)</p>
+                    <p>Le crei in TrackFlow e con <em>«Invia allo SdI»</em> partono <strong>direttamente da TrackFlow</strong>, che assegna anche il numero. <strong>IVA sempre 0%</strong> (forfettario).</p>
                 </div>
             </div>
             <p class="g-sub">Quali clienti fatturare</p>
@@ -128,10 +128,11 @@
             <p>Sulla scheda del <strong>cliente</strong> (menu <strong>Clienti</strong>, sezione
                 <strong>Fatturazione</strong>) restano i dati che valgono per tutti i suoi contratti:</p>
             <ul class="g-list">
-                <li><strong>Emittente</strong>: chi fattura il cliente. <em>G8 Labs · Fatture in Cloud</em> per i clienti della società, che si fatturano da TrackFlow; <em>Giorgio Giotto · Fiscozen</em> per quelli della P.IVA personale, che si fatturano fuori.</li>
+                <li><strong>Emittente</strong>: chi fattura il cliente. <em>G8 Labs · Fatture in Cloud</em> per i clienti della società, che si fatturano da TrackFlow; <em>Giorgio Giotto · Openapi</em> per quelli della P.IVA personale. Si fatturano tutti da TrackFlow.</li>
                 <li><strong>IVA (%)</strong>, modalità di pagamento e, se serve, la tariffa oraria di una persona diversa
                     da quella del contratto (<em>Tariffe per utente</em>).</li>
-                <li>Nei <strong>Dati fiscali</strong>: almeno <strong>P.IVA</strong> <em>oppure</em> <strong>Codice Fiscale</strong>. Senza, l'invio a Fatture in Cloud si blocca.</li>
+                <li>Nei <strong>Dati fiscali</strong>: almeno <strong>P.IVA</strong> <em>oppure</em> <strong>Codice Fiscale</strong>. Senza, l'invio della fattura si blocca. Servono anche il <strong>Codice destinatario (SDI)</strong> oppure la <strong>PEC</strong>: se mancano, il cliente trova la fattura solo nel suo cassetto fiscale.</li>
+                <li>Nell'<strong>Anagrafica</strong>: il <strong>Nome</strong> è quello che vedi negli elenchi, la <strong>Ragione sociale</strong> è quella scritta sulle fatture. Compilala quando i due nomi sono diversi (per esempio <em>Calzedonia</em> si fattura a <em>QODE S.R.L.</em>). Se è vuota si usa il Nome.</li>
             </ul>
             <div class="g-callout g-note" style="margin-top:.6rem">
                 Ragione sociale, P.IVA, indirizzo e IBAN di <strong>G8 Labs</strong> e della <strong>P.IVA di Giorgio</strong> stanno nella pagina <strong>Emittenti</strong> (gruppo <em>Impostazioni</em>): sono le intestazioni dei preventivi e delle fatture. Lì si vedono anche il canale di invio e il regime fiscale di ogni anno. Si cambiano solo su indicazione di Giorgio.
@@ -247,35 +248,25 @@
                 </ol>
             </div>
             <div class="g-block purple">
-                <p class="g-bt">Clienti Giorgio Giotto (Fiscozen) — manuale</p>
-                <ol class="g-ol">
-                    <li>Su questi clienti <strong>non</strong> c'è il pulsante «Invia a Fatture in Cloud».</li>
-                    <li>Usa la fattura di TrackFlow come <strong>brutta copia</strong> (importi, righe, rimborsi).</li>
-                    <li><strong>Ricrea la stessa fattura a mano su Fiscozen</strong>, con <strong>IVA 0%</strong>.</li>
-                    <li><strong>Ricordati di INVIARLA su Fiscozen</strong>: crearla e basta non basta — va spedita, altrimenti resta bozza e non parte.</li>
-                    <li>Torna in TrackFlow, scrivi a mano il <strong>Numero</strong> dato da Fiscozen e porta lo <strong>Stato</strong> a <strong>Inviata</strong>.</li>
-                    <li>Quando Giorgio ti conferma che il bonifico è arrivato, apri la fattura con <em>Modifica</em> e compila <strong>Pagata il</strong> con la data del bonifico. Lo stato passa da solo a <strong>Pagata</strong>.</li>
-                </ol>
-                <div class="g-callout g-warn" style="margin-top:.7rem">
-                    <strong>La data «Pagata il» conta per la soglia del forfettario.</strong> Il conto della P.IVA non è in TrackFlow, quindi qui non c'è <span class="g-kbd">Registra incasso</span>: la data si scrive a mano. Una fattura senza data non entra nell'incassato della Dashboard finanziaria. Per una nota di credito il campo si chiama <strong>Rimborsata il</strong>: si compila solo se al cliente sono stati restituiti dei soldi.
-                </div>
-                <div class="g-callout g-note" style="margin-top:.7rem">
-                    <strong>💡 Scorciatoia:</strong> su Fiscozen apri la fattura del <strong>periodo precedente</strong> dello stesso cliente e usa <strong>«Duplica»</strong>: ritrovi i dati già compilati (intestatario, voci, IVA 0%), aggiorni solo importi, date e numero.
-                </div>
-                <div class="g-callout g-note" style="margin-top:.6rem">
-                    <strong>📍 Solo per Calzedonia:</strong> aggiungi <strong>a mano</strong> anche il <strong>rimborso forfait trasferta</strong> presso la loro sede: <strong>100 € a giornata</strong>. Il numero di giornate <strong>te lo dice Giorgio</strong> (es. 3 giornate → 300 €). Va sempre inserito.
-                </div>
-            </div>
-            <div class="g-block purple">
-                <p class="g-bt">Clienti Giorgio Giotto con Openapi — invio da TrackFlow</p>
-                <p>Vale quando nella pagina <strong>Emittenti</strong> il canale di invio di Giorgio Giotto è <strong>Openapi</strong> (previsto dal 1° gennaio 2027). Da quel momento Fiscozen non si usa più: la fattura parte da TrackFlow.</p>
+                <p class="g-bt">Clienti Giorgio Giotto (Openapi) — invio da TrackFlow</p>
+                <p>Fiscozen non si usa più: la fattura parte da TrackFlow, con <strong>IVA 0%</strong>. Il pulsante manda una fattura <strong>vera</strong> all'Agenzia delle Entrate: controlla tutto prima di premerlo. La <strong>prima fattura del 2027</strong> si invia solo dopo l'ok di Giorgio.</p>
                 <ol class="g-ol">
                     <li>Genera la fattura come sempre e controllala. Lascia vuoto il <strong>Numero</strong>.</li>
                     <li>Apri la fattura (<em>Visualizza</em>) e premi <span class="g-kbd">Invia allo SdI</span>. TrackFlow assegna il numero successivo della serie dell'anno (per esempio <em>3/2027</em>, le note di credito <em>NC/1/2027</em>) e la invia.</li>
                     <li>Se mancano dati (P.IVA o codice fiscale, indirizzo, CAP del cliente, oppure dati dell'emittente) l'invio si ferma prima di assegnare il numero e dice cosa completare.</li>
                     <li>L'esito arriva in genere entro qualche minuto e TrackFlow lo registra da solo; in più lo ricontrolla ogni ora. Per verificarlo subito c'è <span class="g-kbd">Aggiorna esito SdI</span>. Lo trovi nella sezione <strong>Fattura elettronica (SdI)</strong> della fattura e nella colonna <strong>SdI</strong> dell'elenco.</li>
                     <li>Quando arriva l'esito, il PDF della fattura viene allegato da solo.</li>
+                    <li>Quando Giorgio ti conferma che il bonifico è arrivato, apri la fattura con <em>Modifica</em> e compila <strong>Pagata il</strong> con la data del bonifico. Lo stato passa da solo a <strong>Pagata</strong>.</li>
                 </ol>
+                <div class="g-callout g-warn" style="margin-top:.7rem">
+                    <strong>La data «Pagata il» conta per la soglia del forfettario.</strong> Il conto della P.IVA non è in TrackFlow, quindi qui non c'è <span class="g-kbd">Registra incasso</span>: la data si scrive a mano. Una fattura senza data non entra nell'incassato della Dashboard finanziaria. Per una nota di credito il campo si chiama <strong>Rimborsata il</strong>: si compila solo se al cliente sono stati restituiti dei soldi.
+                </div>
+                <div class="g-callout g-note" style="margin-top:.6rem">
+                    <strong>📍 Solo per Calzedonia:</strong> aggiungi <strong>a mano</strong>, prima dell'invio, anche il <strong>rimborso forfait trasferta</strong> presso la loro sede: <strong>100 € a giornata</strong>. Il numero di giornate <strong>te lo dice Giorgio</strong> (es. 3 giornate → 300 €). Va sempre inserito.
+                </div>
+                <div class="g-callout g-warn" style="margin-top:.6rem">
+                    <strong>Università e altri enti pubblici:</strong> TrackFlow non gestisce ancora il loro formato di fattura. Non premere «Invia allo SdI» e avvisa Giorgio.
+                </div>
                 <div class="g-status"><span class="g-badge green">Consegnata</span><span>il cliente l'ha ricevuta. Fatto.</span></div>
                 <div class="g-status"><span class="g-badge amber">Non consegnata</span><span>la fattura è <strong>valida ed emessa</strong>, ma lo SdI non è riuscito a recapitarla. Il cliente la trova nel suo cassetto fiscale: avvisalo e mandagli il PDF.</span></div>
                 <div class="g-status"><span class="g-badge red">Scartata</span><span>per il fisco la fattura <strong>non esiste</strong>. Torna in bozza con lo stesso numero e gli admin ricevono una mail con il motivo. Correggi il dato indicato e premi <span class="g-kbd">Reinvia allo SdI</span>: va fatto <strong>entro 5 giorni</strong> dallo scarto, con lo stesso numero e la stessa data.</span></div>
@@ -764,7 +755,7 @@
 
         <div class="g-card">
             <div class="g-head"><span class="g-num">9</span><p class="g-h">Invia la documentazione al commercialista (Anna Messa)</p></div>
-            <p>Quando <strong>hai riconciliato tutto il mese</strong> (la lista «Riconciliato = No» è vuota), l'ultimo passo è mandare i documenti ad <strong>Anna Messa</strong>. Sono <strong>due invii separati</strong>: i report del gestionale e, a parte, le fatture di Fiscozen.</p>
+            <p>Quando <strong>hai riconciliato tutto il mese</strong> (la lista «Riconciliato = No» è vuota), l'ultimo passo è mandare i documenti ad <strong>Anna Messa</strong>. Sono <strong>due invii separati</strong>: i report del gestionale e, a parte, le fatture della P.IVA di Giorgio.</p>
 
             <div class="g-block green">
                 <p class="g-bt">📎 Mail 1 — i report del mese dal gestionale</p>
@@ -792,18 +783,18 @@
             </div>
 
             <div class="g-block purple">
-                <p class="g-bt">🧾 Mail 2 — le fatture di Fiscozen (mail SEPARATA)</p>
+                <p class="g-bt">🧾 Mail 2 — le fatture della P.IVA di Giorgio (mail SEPARATA)</p>
                 <ol class="g-ol">
-                    <li>Vai su <strong>Fiscozen</strong> e scarica i <strong>PDF delle fatture emesse</strong> nel mese.</li>
+                    <li>Nell'elenco <strong>Fatture</strong> apri quelle emesse nel mese ai clienti di <strong>Giorgio Giotto</strong> e scarica il <strong>PDF</strong> allegato.</li>
                     <li>Scarica anche i PDF delle <strong>eventuali note di credito</strong> emesse.</li>
                     <li>Invia questi PDF ad <strong>Anna Messa</strong> in una <strong>mail separata</strong> dalla prima.</li>
                 </ol>
                 <div class="g-callout g-note" style="margin-top:.6rem">
-                    <strong>Perché serve:</strong> Anna <strong>non ha accesso a Fiscozen</strong>. Quindi <strong>tutto ciò che facciamo su Fiscozen</strong> (fatture emesse e note di credito) deve arrivarle da noi, altrimenti lei non lo vede.
+                    <strong>Perché serve:</strong> Anna vede su Fatture in Cloud solo i documenti di G8 Labs. Fatture e note di credito della P.IVA di Giorgio devono arrivarle da noi.
                 </div>
             </div>
 
-            <div class="g-callout g-warn"><strong>Usa sempre lo stesso mese</strong> in tutti gli export e per le fatture Fiscozen: il mese che hai appena riconciliato.</div>
+            <div class="g-callout g-warn"><strong>Usa sempre lo stesso mese</strong> in tutti gli export e per le fatture della P.IVA di Giorgio: il mese che hai appena riconciliato.</div>
         </div>
 
         {{-- E-commerce: corrispettivi --}}
@@ -811,7 +802,7 @@
             <div class="g-head"><span class="g-num gray">🛒</span><p class="g-h">Gli incassi dell'e-commerce (corrispettivi)</p></div>
             <p>Menu <strong>Controllo Finanziario → Corrispettivi e-commerce</strong>: c'è una riga per ogni giorno con
                 quanto ha incassato il negozio online. Sta sulla <strong>P.IVA personale di Giorgio</strong> (quella in
-                forfettario, la stessa dei clienti Fiscozen).</p>
+                forfettario).</p>
 
             <div class="g-callout g-ok">
                 <strong>Non devi farci niente.</strong> Ogni notte alle <strong>2:30</strong> TrackFlow si collega a
@@ -933,18 +924,18 @@
         <div class="g-card">
             <p class="g-sub">Gli stati della fattura</p>
             <div class="g-status"><span class="g-badge gray">Bozza</span><span>appena generata, non ancora inviata. Modificabile liberamente.</span></div>
-            <div class="g-status"><span class="g-badge amber">Inviata</span><span>emessa su Fatture in Cloud, in attesa di incasso.</span></div>
-            <div class="g-status"><span class="g-badge green">Pagata</span><span>incassata: movimento bancario collegato oppure, per i clienti Fiscozen, data «Pagata il» compilata.</span></div>
+            <div class="g-status"><span class="g-badge amber">Inviata</span><span>emessa su Fatture in Cloud o inviata allo SdI, in attesa di incasso.</span></div>
+            <div class="g-status"><span class="g-badge green">Pagata</span><span>incassata: movimento bancario collegato oppure, per i clienti di Giorgio Giotto, data «Pagata il» compilata.</span></div>
         </div>
 
         {{-- Cosa non si fa --}}
         <div class="g-card">
             <p class="g-sub">Cosa <u>non</u> si fa in TrackFlow</p>
             <ul class="g-list">
-                <li><strong>Numerare la fattura</strong> (clienti FiC): il numero lo dà Fatture in Cloud. A mano solo per Fiscozen/esterni.</li>
-                <li><strong>Generare il PDF</strong>: si scarica da Fatture in Cloud.</li>
-                <li><strong>Trasmettere allo SDI</strong>: dal pannello di Fatture in Cloud.</li>
-                <li><strong>Creare la nota di credito</strong>: si emette su Fatture in Cloud, in app si <em>collega</em> soltanto.</li>
+                <li><strong>Numerare la fattura</strong>: il numero lo dà Fatture in Cloud (G8 Labs) o TrackFlow al momento dell'invio (Giorgio Giotto). A mano solo per fatture emesse altrove.</li>
+                <li><strong>Generare il PDF</strong> (G8 Labs): si scarica da Fatture in Cloud. Per Giorgio Giotto si allega da solo.</li>
+                <li><strong>Trasmettere allo SDI</strong> le fatture di G8 Labs: dal pannello di Fatture in Cloud.</li>
+                <li><strong>Creare la nota di credito</strong> di G8 Labs: si emette su Fatture in Cloud, in app si <em>collega</em> soltanto.</li>
             </ul>
         </div>
 

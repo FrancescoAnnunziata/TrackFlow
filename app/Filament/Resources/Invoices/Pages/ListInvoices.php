@@ -94,7 +94,7 @@ class ListInvoices extends ListRecords
                 Notification::make()
                     ->success()
                     ->title('Bozza fattura generata')
-                    ->body('Bozza creata. Controllala, poi emettila (Fatture in Cloud per i clienti FIC, a mano su Fiscozen per gli altri).')
+                    ->body('Bozza creata. Controllala, poi emettila con il pulsante di invio della fattura (Fatture in Cloud o SdI, secondo l\'emittente).')
                     ->send();
 
                 return redirect(InvoiceResource::getUrl('edit', ['record' => $invoice]));

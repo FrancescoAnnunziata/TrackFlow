@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
  * quello che si farebbe di solito, non quello che si fa QUI. Le nostre
  * procedure hanno regole che non si deducono dai dati — le fatture estere si
  * caricano a mano prima di riconciliare, Alsea è trimestrale anticipata con le
- * spese del periodo precedente, i clienti Fiscozen non si inviano da TrackFlow.
+ * spese del periodo precedente, ogni emittente ha il suo canale di invio.
  * Dandogli il manuale, chi chiede aiuto riceve la stessa risposta che leggerebbe
  * nella Guida.
  *
