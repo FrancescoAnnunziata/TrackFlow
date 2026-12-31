@@ -5,6 +5,13 @@ comportamenti diversi, correzioni che si notano. Le più recenti in alto, una
 sezione per giorno di rilascio su `master`. Il dettaglio tecnico resta nei
 commit e nelle PR.
 
+## 2026-12-31
+
+### Sicurezza
+- Aggiornate le librerie `openspout` (lettura degli estratti conto in Excel e
+  ODS) e `nette/php-generator`: chiusi gli avvisi pubblicati fra il 28 e il
+  31/12/2026.
+
 ## 2026-12-30
 
 ### Fatture della P.IVA di Giorgio: invio da TrackFlow
