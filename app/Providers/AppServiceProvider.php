@@ -17,10 +17,13 @@ use App\Observers\ReconciliationObserver;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\SessionGuard;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passkeys\Passkeys;
 
@@ -47,6 +50,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Pagine aperte a chi non ha fatto l'accesso: abbastanza per un ufficio
+        // dietro un solo IP, poche per un crawler. Chi è entrato non si conta,
+        // altrimenti il limite delle pagine pubbliche frenerebbe il lavoro.
+        RateLimiter::for('public-pages', fn (Request $request) => $request->user()
+            ? Limit::none()
+            : Limit::perMinute(60)->by($request->ip()));
+
         // «Ricordami» di serie dura più di un anno: su un pannello con i conti
         // dentro è troppo, e renderebbe i due fattori una formalità del primo
         // giorno. Dura quanto la finestra di riaccesso: una settimana.
