@@ -295,6 +295,8 @@
             <p>Da quel momento, sulla schermata di accesso premi <span class="g-kbd">Accedi con passkey</span>: niente password e niente codice. La passkey vale solo sul dispositivo dove l'hai creata (o su quelli che la sincronizzano, come iPhone e Mac con lo stesso account Apple): su un altro computer si entra come prima, con password e codice.</p>
             <p class="g-sub">Se il codice non funziona</p>
             <p>Usa uno dei <strong>codici di recupero</strong> salvati quando hai attivato i due fattori. Se li hai persi insieme al telefono, scrivi a Giorgio: può azzerare i due fattori del tuo utente e te li fa riconfigurare.</p>
+            <p class="g-sub">Se compare «Troppe richieste»</p>
+            <p>È la protezione contro i programmi automatici. Sulla schermata di accesso attendi un minuto e riprova. Con «Password dimenticata?» si possono fare al massimo 10 richieste l'ora dalla stessa connessione: il messaggio indica tra quanti minuti riprovare. Una volta entrati questi limiti non ci sono.</p>
         </div>
 
         {{-- Accesso a Fatture in Cloud --}}

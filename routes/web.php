@@ -34,8 +34,9 @@ Route::get('/impersonation/leave', function () {
 // Il preventivo come documento: lettura integrale, firma grafica e PDF. Fuori
 // dal pannello perché ci arriva anche il referente del cliente, che non ha
 // password: per lui vale la firma del link ricevuto via email (vedi
-// QuoteMagicAccess e Quote::MAGIC_LINK_DAYS).
-Route::middleware(QuoteMagicAccess::class)->group(function () {
+// QuoteMagicAccess e Quote::MAGIC_LINK_DAYS). Il limite sta prima di
+// QuoteMagicAccess: dopo, un link non valido verrebbe respinto senza contarlo.
+Route::middleware(['throttle:public-pages', QuoteMagicAccess::class])->group(function () {
     Route::get('/q/{quote}/documento', [QuoteDocumentController::class, 'show'])->name('quote.document');
     Route::post('/q/{quote}/firma', [QuoteDocumentController::class, 'sign'])->name('quote.sign');
     Route::post('/q/{quote}/rifiuto', [QuoteDocumentController::class, 'reject'])->name('quote.reject');
@@ -58,12 +59,14 @@ Route::get('/q/{quote}/access', function (Request $request, Quote $quote) {
     session()->put('quote_magic_login', true);
 
     return redirect()->route('quote.document', $quote);
-})->middleware('signed')->name('quote.magic');
+})->middleware(['throttle:public-pages', 'signed'])->name('quote.magic');
 
 // Asset Management: lookup pubblico via QR (qr_token). Mostra la scheda
 // completa se l'utente è autenticato e autorizzato, altrimenti una pagina
 // minimale senza dati sensibili.
-Route::get('/assets/lookup/{qrToken}', AssetLookupController::class)->name('assets.lookup');
+Route::get('/assets/lookup/{qrToken}', AssetLookupController::class)
+    ->middleware('throttle:public-pages')
+    ->name('assets.lookup');
 
 // Etichette stampabili (tipo Dymo). Richiedono autenticazione.
 Route::middleware('auth')->group(function () {
@@ -127,5 +130,5 @@ Route::middleware('auth')->group(function () {
 // Google lo scarica senza sessione: lo protegge la firma del link, che si copia
 // dalla pagina Abbonamenti (AbbonamentoResource).
 Route::get('/abbonamenti/calendario.ics', AbbonamentiCalendarController::class)
-    ->middleware('signed')
+    ->middleware(['throttle:public-pages', 'signed'])
     ->name('abbonamenti.calendario');

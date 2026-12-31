@@ -7,6 +7,7 @@ use AdriaanZon\FilamentPasskeys\PasskeyAuthentication;
 use App\Filament\Pages\Auth\ChangePassword;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\NotificationPreferences;
+use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\SicurezzaAccesso;
 use App\Filament\Widgets\AssetStatsOverview;
 use App\Http\Middleware\MustChangePassword;
@@ -49,7 +50,7 @@ class AppPanelProvider extends PanelProvider
             ->favicon(asset('images/LogoBlack.png'))
             ->login(Login::class)
             // Reset password dalla schermata di login ("Password dimenticata?").
-            ->passwordReset()
+            ->passwordReset(RequestPasswordReset::class)
             // Due fattori OBBLIGATORI per chi lavora in TrackFlow: al primo
             // accesso Filament porta l'utente sulla pagina di configurazione e
             // non lo lascia entrare finche' non ha collegato un'app di
@@ -121,6 +122,9 @@ class AppPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                // Login e reset password. Vale solo per chi non è entrato: vedi
+                // il limiter in AppServiceProvider.
+                'throttle:public-pages',
             ])
             ->authMiddleware([
                 Authenticate::class,

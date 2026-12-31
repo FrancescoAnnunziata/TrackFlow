@@ -7,6 +7,14 @@ commit e nelle PR.
 
 ## 2026-12-31
 
+### Limiti contro i bot sulle pagine pubbliche
+- Schermata di accesso, reset della password, link dei preventivi, QR degli
+  asset e calendario degli abbonamenti accettano al massimo 60 visite al minuto
+  dalla stessa connessione. Oltre il limite compare «Troppe richieste» e basta
+  attendere un minuto. Chi ha già fatto l'accesso non ha limiti.
+- «Password dimenticata?» accetta al massimo 10 richieste l'ora dalla stessa
+  connessione.
+
 ### Sicurezza
 - Aggiornate le librerie `openspout` (lettura degli estratti conto in Excel e
   ODS) e `nette/php-generator`: chiusi gli avvisi pubblicati fra il 28 e il
